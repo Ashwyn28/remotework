@@ -176,6 +176,8 @@
 
 	onMount(async () => {
 		const { Chart, registerables } = await import('chart.js');
+		// left the page while Chart.js was loading
+		if (destroyed || !canvas) return;
 		Chart.register(...registerables);
 		dark = document.documentElement.classList.contains('dark');
 		chart = new Chart(canvas, {
@@ -192,7 +194,9 @@
 		observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 	});
 
+	let destroyed = false;
 	onDestroy(() => {
+		destroyed = true;
 		observer?.disconnect();
 		chart?.destroy();
 	});
