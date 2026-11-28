@@ -54,6 +54,8 @@
 		id: number;
 		thinking: boolean;
 		text: string;
+		/** the part of text on screen: it types out toward text, see reveal() */
+		shown: string;
 		steps: Step[];
 		shownSteps: number;
 		hits: Hit[];
@@ -101,9 +103,6 @@
 	let interview: Question | null = null;
 	let pendingApply: ApplyRequest | null = null;
 	let fileInput: HTMLInputElement;
-
-	// phones show the board's tab bar along the bottom
-	const tabBar = true;
 
 	let thread: HTMLElement;
 	let composer: HTMLTextAreaElement;
@@ -175,6 +174,7 @@
 			id: nextId++,
 			thinking: false,
 			text: '',
+			shown: '',
 			steps: [],
 			shownSteps: 0,
 			hits: [],
@@ -188,14 +188,53 @@
 			...partial
 		};
 		messages = [...messages, msg];
+		if (msg.text) reveal();
 		scrollDown();
 		return msg;
 	}
 
 	function update(msg: AgentMsg, patch: Partial<AgentMsg>) {
 		Object.assign(msg, patch);
+		if ('text' in patch) reveal();
 		messages = messages;
 		scrollDown();
+	}
+
+	/*
+	 * Type replies out. The model writes a short reply in a few hundred milliseconds, so painting
+	 * stream chunks as they land reads as the whole answer appearing at once. Instead each reply's
+	 * on-screen text advances toward what has arrived at a steady pace, speeding up so it is never
+	 * more than about 45 frames behind.
+	 */
+	const CHARS_PER_FRAME = 2;
+	const MAX_LAG_FRAMES = 45;
+	let revealing = false;
+	function reveal() {
+		if (revealing || typeof window === 'undefined') return;
+		const instant = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		revealing = true;
+		let frame = 0;
+		const step = () => {
+			let behind = false;
+			for (const m of messages) {
+				if (m.role !== 'agent' || m.shown === m.text) continue;
+				// replaced rather than extended: keep what still matches
+				if (!m.text.startsWith(m.shown)) {
+					let same = 0;
+					while (same < m.shown.length && m.shown[same] === m.text[same]) same++;
+					m.shown = m.shown.slice(0, same);
+				}
+				const remaining = m.text.length - m.shown.length;
+				const size = instant ? remaining : Math.max(CHARS_PER_FRAME, Math.ceil(remaining / MAX_LAG_FRAMES));
+				m.shown = m.text.slice(0, m.shown.length + size);
+				if (m.shown !== m.text) behind = true;
+			}
+			messages = messages;
+			if (++frame % 8 === 0 || !behind) scrollDown();
+			if (behind) requestAnimationFrame(step);
+			else revealing = false;
+		};
+		requestAnimationFrame(step);
 	}
 
 	/** Reveal tool calls one by one, so people can see what the agent is doing. */
@@ -1116,13 +1155,13 @@
 						{#each EXAMPLES as ex}
 							<li>
 								<button
-									class="group flex h-full w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left font-semibold text-slate-800 transition hover:border-send-green disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+									class="group flex h-full w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left font-semibold text-slate-800 transition hover:border-accent disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
 									disabled={!ready}
 									on:click={() => send(ex)}
 								>
 									<span>{ex}</span>
 									<span
-										class="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-send-green"
+										class="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-accent"
 										aria-hidden="true">→</span
 									>
 								</button>
@@ -1130,14 +1169,14 @@
 						{/each}
 						<li class="sm:col-span-2">
 							<button
-								class="group flex h-full w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left font-semibold text-slate-800 transition hover:border-send-green disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+								class="group flex h-full w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 text-left font-semibold text-slate-800 transition hover:border-accent disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
 								disabled={!ready}
 								on:click={() => ($profile ? send('Find roles that fit my CV') : fileInput.click())}
 							>
 								<span
 									>{$profile ? 'Find roles that fit my CV' : 'Match roles to my CV'}</span
 								>
-								<span class="text-send-green" aria-hidden="true">+</span>
+								<span class="text-accent" aria-hidden="true">+</span>
 							</button>
 						</li>
 					</ul>
@@ -1213,8 +1252,8 @@
 									</ol>
 								{/if}
 
-								{#if m.text}
-									<p class="ph-mask whitespace-pre-line text-[15px] leading-6 sm:text-base sm:leading-7" in:fade={{ duration: 150 }}>{m.text}</p>
+								{#if m.shown}
+									<p class="ph-mask whitespace-pre-line text-[15px] leading-6 sm:text-base sm:leading-7">{m.shown}</p>
 								{/if}
 
 								{#if m.profileCard}
@@ -1253,7 +1292,7 @@
 												/>
 												{#if h.reasons.length}
 													<p class="mt-1 px-1 text-xs text-slate-500 dark:text-slate-400">
-														<span class="font-semibold text-send-green">Why:</span>
+														<span class="font-semibold text-accent">Why:</span>
 														{h.reasons.join(' · ')}
 													</p>
 												{/if}
@@ -1384,20 +1423,20 @@
 	</section>
 
 	<!-- composer, with the brief attached as context: compact, so the conversation keeps the screen -->
-	<div class="shrink-0 border-t border-slate-200 bg-canvas/95 pt-2 backdrop-blur dark:border-slate-700 dark:bg-canvas-dark/95 {tabBar ? 'pb-[4.75rem] sm:pb-4' : 'pb-3 sm:pb-4'}">
+	<div class="shrink-0 border-t border-slate-200 bg-canvas/95 pb-3 pt-2 backdrop-blur dark:border-slate-700 dark:bg-canvas-dark/95 sm:pb-4">
 		<div class="mx-auto max-w-3xl px-3 sm:px-6">
-			{#if lastAgent && lastAgent.suggestions.length && !busy}
+			{#if lastAgent && lastAgent.suggestions.length && !busy && lastAgent.shown === lastAgent.text}
 				<div class="no-scrollbar -mx-3 mb-2 flex gap-1.5 overflow-x-auto px-3 sm:mx-0 sm:px-0" in:fade={{ duration: 150 }}>
 					{#each lastAgent.suggestions as s}
 						<button
-							class="shrink-0 whitespace-nowrap rounded-full border border-slate-300 bg-white px-3 py-1 text-[13px] font-semibold text-slate-600 transition hover:border-send-green hover:text-send-green dark:border-slate-600 dark:bg-slate-900 dark:text-slate-300 sm:text-sm"
+							class="shrink-0 whitespace-nowrap rounded-full border border-slate-300 bg-white px-3 py-1 text-[13px] font-semibold text-slate-600 transition hover:border-accent hover:text-accent dark:border-slate-600 dark:bg-slate-900 dark:text-slate-300 sm:text-sm"
 							on:click={() => send(s)}>{s}</button
 						>
 					{/each}
 				</div>
 			{/if}
 			<form
-				class="relative rounded-2xl border border-slate-300 bg-white p-1.5 shadow-sm transition focus-within:border-send-green focus-within:ring-1 focus-within:ring-send-green dark:border-slate-600 dark:bg-slate-900"
+				class="relative rounded-2xl border border-slate-300 bg-white p-1.5 shadow-sm transition focus-within:border-accent focus-within:ring-1 focus-within:ring-accent dark:border-slate-600 dark:bg-slate-900"
 				on:submit|preventDefault={() => send(input)}
 			>
 				{#if chips.length}
@@ -1476,7 +1515,7 @@
 					<button
 						type="submit"
 						disabled={busy || !ready || !input.trim()}
-						class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-send-green text-white transition hover:opacity-90 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-700 dark:disabled:text-slate-500"
+						class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-white transition hover:opacity-90 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-700 dark:disabled:text-slate-500"
 						aria-label="Send"
 					>
 						<svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
@@ -1513,7 +1552,7 @@
 					</div>
 				</div>
 			{:else}
-				<button class="mt-4 w-full rounded-xl border border-dashed border-slate-300 p-4 text-left text-sm text-slate-500 hover:border-send-green hover:text-send-green dark:border-slate-600 dark:text-slate-400" on:click={() => fileInput.click()}>
+				<button class="mt-4 w-full rounded-xl border border-dashed border-slate-300 p-4 text-left text-sm text-slate-500 hover:border-accent hover:text-accent dark:border-slate-600 dark:text-slate-400" on:click={() => fileInput.click()}>
 					Upload your CV to let the agent apply for you.
 				</button>
 			{/if}
@@ -1543,7 +1582,7 @@
 				<ul class="mt-4 space-y-3">
 					{#each watches as w, i}
 						<li class="flex items-start gap-3 text-sm">
-							<span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-send-green" />
+							<span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
 							<span class="flex-1">{w.summary}<span class="block text-xs text-slate-400 dark:text-slate-500">Daily at 06:00</span></span>
 							<button class="text-slate-400 dark:text-slate-500 hover:text-slate-900 dark:hover:text-white" aria-label="Stop watching" on:click={() => (watches = watches.filter((_, k) => k !== i))}>✕</button>
 						</li>
@@ -1593,7 +1632,7 @@
 		width: 6px;
 		height: 6px;
 		border-radius: 999px;
-		background: #48bb78;
+		background: var(--accent, #48bb78);
 		animation: typing 1s ease-in-out infinite;
 	}
 	.typing i:nth-child(2) {

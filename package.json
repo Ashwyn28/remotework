@@ -50,6 +50,7 @@
 		"@fontsource/noto-sans": "^4.5.9",
 		"@fontsource/sura": "^4.5.4",
 		"@lukeed/uuid": "^2.0.0",
+		"chart.js": "^4.6.2",
 		"cookie": "^0.4.1",
 		"pdfjs-dist": "^3.11.174",
 		"posthog-js": "^1.455.4",

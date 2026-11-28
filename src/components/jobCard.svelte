@@ -4,6 +4,7 @@
 	import { ago, getCategory, MATCH_THRESHOLD, NEW_DAYS, seniorityLabel } from '$lib/board';
 	import type { Job } from '$lib/board';
 	import { setStatus, tracked } from '$lib/personal';
+	import { jobPath } from '$lib/seo';
 	import { slide } from 'svelte/transition';
 	import Avatar from './avatar.svelte';
 	import Salary from './salary.svelte';
@@ -109,6 +110,7 @@
 					</span>
 				{/if}
 			</button>
+			<a href={jobPath(job.id)} aria-label="Job details for {job.title}" class="mt-1 inline-block text-xs font-semibold text-slate-600 underline dark:text-slate-300">Job details</a>
 		</div>
 		<div class="hidden shrink-0 items-center gap-2 sm:flex">
 			{#if job.applyUrl}

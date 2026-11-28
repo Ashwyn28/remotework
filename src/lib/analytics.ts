@@ -74,7 +74,7 @@ export async function setConsent(choice: 'granted' | 'denied'): Promise<void> {
 	}
 }
 
-type Source = 'board' | 'agent' | 'cv_match' | 'company' | 'saved';
+type Source = 'board' | 'agent' | 'cv_match' | 'company' | 'saved' | 'salaries';
 type Bucket = 'short' | 'medium' | 'long';
 
 /** Every event the site sends, with exactly the properties it may carry. */
