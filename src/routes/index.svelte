@@ -241,8 +241,8 @@
 	</div>
 	{/if}
 	{#if myIndustries.length > 1}
-		<!-- industries: pick one to narrow the roles below -->
-		<div class="mt-4 flex flex-wrap gap-2" role="radiogroup" aria-label="Industry">
+		<!-- phones: pick an industry to narrow the roles below (desktop has them in the header) -->
+		<div class="mt-4 flex flex-wrap gap-2 sm:hidden" role="radiogroup" aria-label="Industry">
 			{#each [{ slug: '', name: 'All industries' }, ...myIndustries] as item (item.slug)}
 				<button
 					type="button"
