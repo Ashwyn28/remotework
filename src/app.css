@@ -168,19 +168,18 @@ button:focus:not(:focus-visible) {
 		--btn-edge: #1c4532;
 		--btn-ink: #0b1f14;
 	}
-	/* section keys: Agent is violet, Salaries is the logo blue */
+	/* section keys: Agent is violet, Salaries is chart blue */
 	.btn3d-violet {
 		--btn-face: #7b5cff;
 		--btn-base: #5236d6;
 		--btn-edge: #23125e;
 		--btn-ink: #ffffff;
 	}
-	/* the logo's blue, with the logo's dark edge and ink */
 	.btn3d-blue {
-		--btn-face: #60a5fa;
-		--btn-base: #2563eb;
-		--btn-edge: #0b1f14;
-		--btn-ink: #0b1f14;
+		--btn-face: #1d4aff;
+		--btn-base: #0f2fb8;
+		--btn-edge: #071a5c;
+		--btn-ink: #ffffff;
 	}
 	.btn3d-secondary {
 		--btn-face: #ffffff;

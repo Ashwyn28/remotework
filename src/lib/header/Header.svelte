@@ -52,7 +52,7 @@
 	const SECTION_COLOURS = {
 		roles: { key: 'btn3d-primary', bar: 'border-[#1c4532] bg-[#48bb78] text-[#0b1f14] shadow-[0_2px_0_#1c4532]' },
 		agent: { key: 'btn3d-violet', bar: 'border-[#23125e] bg-[#7b5cff] text-white shadow-[0_2px_0_#23125e]' },
-		salaries: { key: 'btn3d-blue', bar: 'border-[#0b1f14] bg-[#60a5fa] text-[#0b1f14] shadow-[0_2px_0_#0b1f14]' },
+		salaries: { key: 'btn3d-blue', bar: 'border-[#071a5c] bg-[#1d4aff] text-white shadow-[0_2px_0_#071a5c]' },
 		you: { key: 'btn3d-primary', bar: 'border-[#1c4532] bg-[#48bb78] text-[#0b1f14] shadow-[0_2px_0_#1c4532]' }
 	};
 	type SectionKey = keyof typeof SECTION_COLOURS;

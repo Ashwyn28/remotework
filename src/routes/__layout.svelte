@@ -23,7 +23,7 @@
 	$: accent = under(path, '/agent')
 		? '123 92 255'
 		: under(path, '/salaries')
-		? '37 99 235'
+		? '29 74 255'
 		: under(path, '/saved')
 		? '249 189 43'
 		: '72 187 120';
