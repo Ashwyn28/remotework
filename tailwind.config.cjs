@@ -40,6 +40,26 @@ const config = {
 				"dark-beach-black": "#37454F",
 				"light-sand-green": "#F1F1E9",
 				"send-green": "#48bb78",
+				// the current section's colour, set by the layout as --accent-rgb ("72 187 120")
+				accent: ({ opacityValue }) =>
+					opacityValue === undefined
+						? 'rgb(var(--accent-rgb, 72 187 120))'
+						: `rgb(var(--accent-rgb, 72 187 120) / ${opacityValue})`,
+				// PostHog-style insight tokens, used by the salary charts
+				ph: {
+					blue: '#1D4AFF',
+					'blue-dark': '#5B7BFF',
+					border: '#D0D1C9',
+					'border-dark': '#33353D',
+					surface: '#FFFFFF',
+					'surface-dark': '#1D1F27',
+					secondary: '#F3F4EF',
+					'secondary-dark': '#16171D',
+					text: '#151515',
+					'text-dark': '#EEEEF0',
+					muted: '#6B6D66',
+					'muted-dark': '#9EA0A8'
+				}
 			},
 			fontSize: {
 				"l": '1.0625rem'

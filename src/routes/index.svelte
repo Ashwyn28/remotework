@@ -1,12 +1,16 @@
 <script context="module" lang="ts">
 	import { loadBoard } from '$lib/board';
+	import { browser } from '$app/env';
 	import type { Load } from '@sveltejs/kit';
 
-	export const load: Load = async ({ fetch }) => ({ props: await loadBoard(fetch) });
+	export const load: Load = async ({ fetch }) => {
+		const { jobs, companies, offline } = await loadBoard(fetch);
+		if (offline && !browser) return { status: 503, error: 'The job board is temporarily unavailable' };
+		return { props: { jobs, companies, offline } };
+	};
 </script>
 
 <script lang="ts">
-	import { browser } from '$app/env';
 	import {
 		applyFilters,
 		categorySummaries,
@@ -21,21 +25,21 @@
 		presentStages,
 		SENIORITIES,
 		STAGES,
-		topJobs
+		topJobs,
+		WORK_MODES
 	} from '$lib/board';
-	import type { Company, Filters, Job } from '$lib/board';
+	import type { Company, Filters, Job, Stage, WorkMode } from '$lib/board';
 	import { preferences, tracked } from '$lib/personal';
 	import { lengthBucket, track } from '$lib/analytics';
 	import CategoryCard from '../components/categoryCard.svelte';
 	import Avatar from '../components/avatar.svelte';
-	import FilterBar from '../components/filterBar.svelte';
+	import ChipGroup from '../components/chipGroup.svelte';
 	import JobCard from '../components/jobCard.svelte';
+	import Seo from '../components/seo.svelte';
 
 	export let jobs: Job[];
 	export let companies: Company[] = [];
 	export let offline: boolean;
-	/** when the daily sync last refreshed the listings */
-	export let generatedAt: string | null = null;
 
 	const PAGE = 20;
 	type Sort = 'match' | 'newest';
@@ -54,7 +58,7 @@
 	let shown = PAGE;
 	/** one of the visitor's industries, or '' for all of them */
 	let tab = '';
-	/** phones: sort and filters sit behind a button */
+	/** sort and every filter sit behind one button */
 	let showFilters = false;
 
 	const label = (list: { value: string; label: string }[], value: string) =>
@@ -117,11 +121,37 @@
 		.filter((c) => !tab || tab === c.slug)
 		.flatMap((c) => linkOnlyCompanies(companies, c.slug));
 
+	// the filters panel edits these; filters follows them
+	let modes: string[] = [];
+	let stages: string[] = [];
+	$: filters = { modes: modes as WorkMode[], stages: stages as Stage[] };
+	$: stageOptions = presentStages(jobs);
+	$: defaultSort = (personalised ? 'match' : 'newest') as Sort;
+
 	$: activeFilters =
 		filters.modes.length +
 		filters.stages.length +
-		(sort !== 'match' ? 1 : 0) +
+		(sortChosen && sort !== defaultSort ? 1 : 0) +
 		(hideApplied ? 0 : 1);
+	$: activePills = [
+		...modes.map((m) => ({ key: `mode:${m}`, label: label(WORK_MODES, m) })),
+		...stages.map((st) => ({ key: `stage:${st}`, label: label(STAGES, st) })),
+		...(sortChosen && sort !== defaultSort ? [{ key: 'sort', label: `Sort: ${label(SORTS, sort)}` }] : []),
+		...(hideApplied ? [] : [{ key: 'applied', label: 'Showing applied' }])
+	];
+	function removePill(key: string) {
+		const [kind, value] = key.split(':');
+		if (kind === 'mode') modes = modes.filter((x) => x !== value);
+		else if (kind === 'stage') stages = stages.filter((x) => x !== value);
+		else if (kind === 'sort') sortChosen = false;
+		else if (kind === 'applied') hideApplied = true;
+	}
+	function clearFilters() {
+		modes = [];
+		stages = [];
+		sortChosen = false;
+		hideApplied = true;
+	}
 
 	let feedTop: HTMLElement;
 	/** switch industry; if the list has scrolled away on a phone, bring its start back into view */
@@ -170,13 +200,11 @@
 	$: reachableCount = inPlaces(topJobs(jobs), $preferences.places).length;
 </script>
 
-<svelte:head>
-	<title>{personalised ? 'Your roles' : 'Latest engineering roles in the UK'} · orbbits job</title>
-	<meta
-		name="description"
-		content="Open roles at top companies, matched to what you are looking for."
-	/>
-</svelte:head>
+<Seo
+	title="Latest UK engineering jobs | orbbits job"
+	description="Browse software engineering and data jobs across the UK, including remote and hybrid roles. Listings are refreshed daily."
+	path="/"
+/>
 
 <section class="pb-4 pt-5 sm:py-10">
 	<h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
@@ -212,6 +240,25 @@
 		>
 	</div>
 	{/if}
+	{#if myIndustries.length > 1}
+		<!-- industries: pick one to narrow the roles below -->
+		<div class="mt-4 flex flex-wrap gap-2" role="radiogroup" aria-label="Industry">
+			{#each [{ slug: '', name: 'All industries' }, ...myIndustries] as item (item.slug)}
+				<button
+					type="button"
+					role="radio"
+					aria-checked={tab === item.slug}
+					class="rounded-full border px-3 py-1.5 text-sm font-semibold transition {tab === item.slug
+						? 'border-dark-beach-black bg-dark-beach-black text-white dark:border-white dark:bg-white dark:text-slate-900'
+						: 'border-slate-300 bg-white text-slate-700 hover:border-slate-400 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-500'}"
+					on:click={() => selectTab(item.slug)}
+				>
+					{item.name}
+					<span class="ml-0.5 font-normal opacity-60">{item.slug ? tabCounts[item.slug] ?? 0 : candidates.length}</span>
+				</button>
+			{/each}
+		</div>
+	{/if}
 </section>
 
 <div class="mb-4 space-y-3 sm:mb-5">
@@ -226,20 +273,14 @@
 		/>
 		<button
 			type="button"
-			class="relative flex h-11 shrink-0 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 sm:hidden"
+			class="relative flex h-11 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold transition sm:h-9 {showFilters
+				? 'border-dark-beach-black bg-dark-beach-black text-white dark:border-white dark:bg-white dark:text-slate-900'
+				: 'border-slate-300 bg-white text-slate-700 hover:border-slate-400 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200'}"
 			aria-expanded={showFilters}
 			aria-controls="feed-filters"
 			on:click={() => (showFilters = !showFilters)}
 		>
-			<svg
-				viewBox="0 0 24 24"
-				class="h-4 w-4"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				stroke-linecap="round"
-				aria-hidden="true"
-			>
+			<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
 				<path d="M4 6h16M7 12h10M10 18h4" />
 			</svg>
 			Filters
@@ -247,90 +288,87 @@
 				<span class="rounded-full bg-send-green px-1.5 text-xs text-white">{activeFilters}</span>
 			{/if}
 		</button>
-		<label class="hidden items-center gap-2 text-sm text-slate-600 dark:text-slate-300 sm:flex">
-			Sort
-			<select
-				bind:value={sort}
-				on:change={() => (sortChosen = true)}
-				class="rounded-lg border-slate-300 bg-white py-1.5 pl-3 pr-8 text-sm text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
-			>
-				<option value="match">Best match</option>
-				<option value="newest">Newest</option>
-			</select>
-		</label>
-		<label class="hidden items-center gap-2 text-sm text-slate-600 dark:text-slate-300 sm:flex">
-			<input
-				type="checkbox"
-				bind:checked={hideApplied}
-				class="rounded border-slate-300 text-send-green focus:ring-send-green"
-			/>
-			Hide roles I applied to
-		</label>
 	</div>
-	<div
-		id="feed-filters"
-		class="{showFilters
-			? 'block'
-			: 'hidden'} space-y-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900 sm:block sm:space-y-0 sm:border-0 sm:bg-transparent sm:p-0 sm:dark:bg-transparent"
-	>
-		<!-- phones only: sort and hide-applied, which sit in the row above on larger screens -->
-		<div class="grid grid-cols-2 gap-2 sm:hidden" role="group" aria-label="Sort">
-			{#each SORTS as { value, label }}
+
+	{#if !showFilters && activePills.length}
+		<!-- what is on, at a glance; tap to remove -->
+		<div class="flex flex-wrap items-center gap-2">
+			{#each activePills as pill (pill.key)}
 				<button
 					type="button"
-					aria-pressed={sort === value}
-					class="rounded-lg py-2.5 text-sm font-semibold {sort === value
-						? 'bg-dark-beach-black text-white dark:bg-white dark:text-slate-900'
-						: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}"
-					on:click={() => ((sort = value), (sortChosen = true))}>{label}</button
+					class="flex items-center gap-1 rounded-full bg-slate-200/80 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600"
+					aria-label="Remove filter: {pill.label}"
+					on:click={() => removePill(pill.key)}
+					>{pill.label}<span aria-hidden="true" class="text-slate-400">✕</span></button
 				>
 			{/each}
+			<button type="button" class="text-xs font-semibold text-slate-500 underline dark:text-slate-400" on:click={clearFilters}
+				>Clear all</button
+			>
 		</div>
-		<label class="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300 sm:hidden">
-			<input
-				type="checkbox"
-				bind:checked={hideApplied}
-				class="h-5 w-5 rounded border-slate-300 text-send-green focus:ring-send-green"
-			/>
-			Hide roles I applied to
-		</label>
-		<FilterBar bind:filters stageOptions={presentStages(jobs)} />
-		<button
-			type="button"
-			class="btn3d btn3d-primary btn3d-block sm:hidden"
-			on:click={() => (showFilters = false)}
-			><span>Show {feed.length} {feed.length === 1 ? 'role' : 'roles'}</span></button
+	{/if}
+
+	{#if showFilters}
+		<div
+			id="feed-filters"
+			class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900 sm:p-5"
+			on:keydown={(e) => e.key === 'Escape' && (showFilters = false)}
 		>
-	</div>
+			<div class="sm:flex sm:gap-4">
+				<p class="mb-2 w-24 shrink-0 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 sm:mb-0 sm:pt-1.5">
+					Work style
+				</p>
+				<ChipGroup options={WORK_MODES} bind:selected={modes} label="Filter by working arrangement" />
+			</div>
+			{#if stageOptions.length > 1}
+				<div class="sm:flex sm:gap-4">
+					<p class="mb-2 w-24 shrink-0 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 sm:mb-0 sm:pt-1.5">
+						Stage
+					</p>
+					<ChipGroup options={stageOptions} bind:selected={stages} label="Filter by company stage" />
+				</div>
+			{/if}
+			<div class="sm:flex sm:gap-4">
+				<p class="mb-2 w-24 shrink-0 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 sm:mb-0 sm:pt-1.5">
+					Sort
+				</p>
+				<div class="inline-flex rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800" role="group" aria-label="Sort">
+					{#each SORTS as { value, label }}
+						<button
+							type="button"
+							aria-pressed={sort === value}
+							class="rounded-md px-3 py-1.5 text-sm font-semibold transition sm:py-1 {sort === value
+								? 'bg-white text-slate-900 shadow-sm dark:bg-slate-600 dark:text-white'
+								: 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'}"
+							on:click={() => ((sort = value), (sortChosen = true))}>{label}</button
+						>
+					{/each}
+				</div>
+			</div>
+			<label class="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300 sm:pl-28">
+				<input
+					type="checkbox"
+					bind:checked={hideApplied}
+					class="h-5 w-5 rounded border-slate-300 text-send-green focus:ring-send-green sm:h-4 sm:w-4"
+				/>
+				Hide roles I applied to
+			</label>
+			<div class="flex items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+				<button
+					type="button"
+					class="text-sm font-semibold text-slate-500 underline disabled:no-underline disabled:opacity-40 dark:text-slate-400"
+					disabled={!activeFilters}
+					on:click={clearFilters}>Clear all</button
+				>
+				<button type="button" class="btn3d btn3d-primary btn3d-sm" on:click={() => (showFilters = false)}
+					><span>Show {feed.length.toLocaleString()} {feed.length === 1 ? 'role' : 'roles'}</span></button
+				>
+			</div>
+		</div>
+	{/if}
 </div>
 
 <span bind:this={feedTop} aria-hidden="true" />
-{#if myIndustries.length > 1}
-	<div
-		class="no-scrollbar -mx-4 mb-4 flex gap-1 overflow-x-auto border-b border-slate-200 px-4 dark:border-slate-700 sm:mx-0 sm:mb-5 sm:gap-2 sm:bg-transparent sm:px-0 sm:backdrop-blur-none sm:dark:bg-transparent"
-		role="tablist"
-		aria-label="Your industries"
-	>
-		{#each [{ slug: '', name: 'All', dot: '' }, ...myIndustries] as item (item.slug)}
-			<button
-				type="button"
-				role="tab"
-				aria-selected={tab === item.slug}
-				class="-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-sm font-semibold transition sm:py-2 {tab ===
-				item.slug
-					? 'border-send-green text-slate-900 dark:text-white'
-					: 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white'}"
-				on:click={() => selectTab(item.slug)}
-			>
-				{#if item.dot}<span class="h-2 w-2 rounded-full {item.dot}" aria-hidden="true" />{/if}
-				{item.name}
-				<span class="font-normal opacity-60"
-					>{item.slug ? tabCounts[item.slug] ?? 0 : candidates.length}</span
-				>
-			</button>
-		{/each}
-	</div>
-{/if}
 
 {#if offline}
 	<p class="mt-12 text-center text-sm text-slate-500 dark:text-slate-400">

@@ -3,7 +3,8 @@
 	import type { Load } from '@sveltejs/kit';
 
 	export const load: Load = async ({ params, fetch }) => {
-		const { jobs } = await loadBoard(fetch);
+		const { jobs, offline } = await loadBoard(fetch);
+		if (offline) return { status: 503, error: 'The job board is temporarily unavailable' };
 		const groups = topCompanies(jobs);
 		const group = groups.find((g) => g.company.id === params.id);
 		if (!group) {
@@ -22,6 +23,7 @@
 	import type { Company, CompanyGroup } from '$lib/board';
 	import Avatar from '../../components/avatar.svelte';
 	import CompanyBlock from '../../components/companyBlock.svelte';
+	import Seo from '../../components/seo.svelte';
 
 	export let group: CompanyGroup;
 	export let similar: { company: Company; roles: number }[];
@@ -38,9 +40,11 @@
 	$: website = /^https?:\/\//.test(company.website) ? company.website : '';
 </script>
 
-<svelte:head>
-	<title>{company.name} careers · orbbits job</title>
-</svelte:head>
+<Seo
+	title="{company.name} engineering jobs in the UK | orbbits job"
+	description="Browse {jobs.length} open UK roles at {company.name}, see job details and apply through the employer."
+	path="/company/{company.id}"
+/>
 
 <section class="pb-5 pt-6 sm:py-12">
 	<a

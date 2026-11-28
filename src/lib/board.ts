@@ -1,3 +1,6 @@
+import { browser, dev } from '$app/env';
+import { SITE_ORIGIN } from './seo';
+
 export type CategoryKind = 'industry' | 'work';
 
 export interface Category {
@@ -113,10 +116,16 @@ export interface Job {
 	salary: string;
 	/** true when the employer posted no pay and salary is our estimate */
 	salaryEstimated: boolean;
+	/** The feed explicitly identified the salary as employer-advertised. */
+	salaryAdvertised?: boolean;
 	region: string;
 	arrangement: string;
 	mode: WorkMode | null;
 	description: string;
+	descriptionDigest?: string;
+	postedAt?: string;
+	postedAtIsOriginal?: boolean;
+	verifiedAt?: string;
 	applyUrl: string;
 	premium: boolean;
 	/** days since the role was posted */
@@ -377,10 +386,15 @@ function fromApi(l: any, c: any, addedInLatestBatch: boolean): Job {
 		industry,
 		salary: l.salary ?? '',
 		salaryEstimated: Boolean(l.salary_estimated),
+		salaryAdvertised: l.salary_estimated === false,
 		region: l.region ?? '',
 		arrangement: l.arrangement ?? '',
 		mode: modeOf(l.arrangement ?? ''),
 		description: l.description ?? '',
+		descriptionDigest: l.description_digest,
+		postedAt: l.posted_at ?? undefined,
+		postedAtIsOriginal: l.posted_at_is_original === true,
+		verifiedAt: l.verified_at ?? undefined,
 		applyUrl: /^https?:\/\//.test(l.application_url ?? '') ? l.application_url : '',
 		seniority: SENIORITIES.some((x) => x.value === l.seniority) ? l.seniority : '',
 		premium: Boolean(l.premium),
@@ -393,6 +407,19 @@ function fromApi(l: any, c: any, addedInLatestBatch: boolean): Job {
 /** Where the daily sync publishes every open role, beside the site itself. */
 export const BOARD_URL = '/data/board.json';
 
+export async function fetchBoardAsset(path: string, fetcher: typeof fetch) {
+	if (browser) return fetcher(path);
+	const origin = process.env.BOARD_ORIGIN || (dev ? 'http://127.0.0.1:8787' : SITE_ORIGIN);
+	// The client loads the board independently. Keep the full JSON out of the HTML response.
+	const abort = new AbortController();
+	const timeout = setTimeout(() => abort.abort(), 5000);
+	try {
+		return await globalThis.fetch(new URL(path, origin), { signal: abort.signal });
+	} finally {
+		clearTimeout(timeout);
+	}
+}
+
 /**
  * Load the board. `offline` is true when the file could not be fetched.
  * Pass SvelteKit's `fetch` from a load function.
@@ -401,10 +428,13 @@ export async function loadBoard(
 	fetcher: typeof fetch = fetch
 ): Promise<{ jobs: Job[]; companies: Company[]; offline: boolean; generatedAt: string | null }> {
 	try {
-		const res = await fetcher(BOARD_URL, { headers: { Accept: 'application/json' } });
+		const res = await fetchBoardAsset(BOARD_URL, fetcher);
 		if (!res.ok) return { jobs: [], companies: [], offline: true, generatedAt: null };
 		/* eslint-disable-next-line @typescript-eslint/no-explicit-any */
 		const data: any = await res.json();
+		if (!Array.isArray(data.companies) || !Array.isArray(data.listings)) {
+			return { jobs: [], companies: [], offline: true, generatedAt: null };
+		}
 		/* eslint-disable-next-line @typescript-eslint/no-explicit-any */
 		const companies = new Map<string, any>(
 			(data.companies ?? []).map((c: any) => [String(c.id), c])

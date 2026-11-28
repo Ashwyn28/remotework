@@ -1,5 +1,29 @@
 import adapter from '@sveltejs/adapter-static';
 import preprocess from 'svelte-preprocess';
+import { readdirSync, writeFileSync } from 'node:fs';
+
+const staticAdapter = adapter({ pages: 'build', assets: 'build', fallback: 'index.html' });
+const lambdaDir = '.svelte-kit/lambda';
+
+const siteAdapter = {
+	name: 'orbbits-site',
+	async adapt(builder) {
+		await staticAdapter.adapt(builder);
+		builder.rimraf(lambdaDir);
+		builder.writeServer(`${lambdaDir}/server`);
+		builder.copy('scripts/ssr-lambda.mjs', `${lambdaDir}/handler.mjs`);
+		for (const file of readdirSync('build')) {
+			if (file !== 'index.html' && /^[a-z]+\.html$/.test(file)) {
+				builder.copy(`build/${file}`, `${lambdaDir}/shells/${file}`);
+			}
+		}
+		writeFileSync(`${lambdaDir}/package.json`, '{"type":"module"}\n');
+		writeFileSync(
+			`${lambdaDir}/manifest.js`,
+			`export const manifest = ${builder.generateManifest({ relativePath: './server' })};\n`
+		);
+	}
+};
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
@@ -8,8 +32,8 @@ const config = {
 	preprocess: [preprocess({})],
 
 	kit: {
-		// static files for S3 + CloudFront; every unknown path falls back to the app shell
-		adapter: adapter({ pages: 'build', assets: 'build', fallback: 'index.html' }),
+		// CloudFront serves assets from S3 and routes pages to the SvelteKit renderer.
+		adapter: siteAdapter,
 		prerender: { default: false },
 
 		vite: {
@@ -31,7 +55,7 @@ const config = {
 					// the same paths CloudFront routes in production, served by
 					// `python -m jobapi.devserver` in the backend repo
 					'/api': { target: 'http://127.0.0.1:8787', changeOrigin: false },
-					'/data': { target: 'http://127.0.0.1:8787', changeOrigin: false },
+					'/data': { target: process.env.BOARD_ORIGIN || 'http://127.0.0.1:8787', changeOrigin: false },
 					'/static': { target: 'http://127.0.0.1:8787', changeOrigin: false }
 				}
 			}

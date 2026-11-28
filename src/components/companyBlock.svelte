@@ -12,6 +12,7 @@
 	} from '$lib/board';
 	import type { CompanyGroup } from '$lib/board';
 	import { preferences, setStatus, tracked } from '$lib/personal';
+	import { jobPath } from '$lib/seo';
 	import { slide } from 'svelte/transition';
 	import Avatar from './avatar.svelte';
 	import Salary from './salary.svelte';
@@ -203,6 +204,7 @@
 						>
 					{/if}
 				</div>
+				<a href={jobPath(job.id)} aria-label="Job details for {job.title}" class="mb-2 inline-block text-xs font-semibold text-slate-600 underline dark:text-slate-300">Job details</a>
 				{#if open === job.id && job.description}
 					<p class="pt-3 text-sm text-slate-600 dark:text-slate-300" transition:slide|local>
 						{job.description}

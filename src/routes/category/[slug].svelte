@@ -4,6 +4,7 @@
 
 	export const load: Load = async ({ params, fetch }) => {
 		const { jobs, companies, offline } = await loadBoard(fetch);
+		if (offline) return { status: 503, error: 'The job board is temporarily unavailable' };
 		const slug = params.slug;
 		const known = CATEGORIES.find((c) => c.slug === slug);
 		const top = topJobs(jobs);
@@ -37,6 +38,7 @@
 	import Avatar from '../../components/avatar.svelte';
 	import CompanyBlock from '../../components/companyBlock.svelte';
 	import FilterBar from '../../components/filterBar.svelte';
+	import Seo from '../../components/seo.svelte';
 
 	export let jobs: Job[];
 	export let companies: Company[] = [];
@@ -73,9 +75,12 @@
 	const chipOn = 'bg-dark-beach-black text-white dark:bg-white dark:text-slate-900';
 </script>
 
-<svelte:head>
-	<title>{category.name} jobs · orbbits job</title>
-</svelte:head>
+<Seo
+	title="{category.name} jobs in the UK | orbbits job"
+	description="Browse open {category.name} roles across the UK. Compare locations and work arrangements and apply with employers directly."
+	path="/category/{slug}"
+	noindex={!topCompanies(jobs, slug).length}
+/>
 
 <section class="pb-5 pt-6 sm:py-12">
 	<a
