@@ -15,7 +15,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
-	import { seniorityLabel, SENIORITIES } from '$lib/board';
 	import { jobPath } from '$lib/seo';
 	import {
 		bandOf,
@@ -28,6 +27,8 @@
 		MIN_ROLES,
 		readFilters,
 		salaryBands,
+		salaryLevelLabel,
+		SALARY_LEVELS,
 		salaryStats
 	} from '$lib/salaries';
 	import type { PaidJob, SalaryFilters } from '$lib/salaries';
@@ -80,9 +81,9 @@
 	$: inView = filterPaid(paid, { ...filters, level: '' });
 	$: levelTabs = [
 		{ value: '', label: 'All levels', count: inView.length },
-		...SENIORITIES.map(({ value }) => ({
+		...SALARY_LEVELS.map(({ value }) => ({
 			value,
-			label: seniorityLabel(value),
+			label: salaryLevelLabel(value),
 			count: inView.filter(({ job }) => job.seniority === value).length
 		}))
 	];
@@ -90,7 +91,7 @@
 	$: stats = salaryStats(inLevel);
 	$: bands = salaryBands(inLevel, inView);
 	$: band = bands.find(({ from }) => String(from) === filters.band);
-	$: levelLabel = SENIORITIES.find(({ value }) => value === filters.level)?.label ?? 'All levels';
+	$: levelLabel = SALARY_LEVELS.find(({ value }) => value === filters.level)?.label ?? 'All levels';
 
 	$: payers = companiesPaying(band ? band.rows : inLevel);
 	let shown = companyBatch;
@@ -225,7 +226,10 @@
 	<div
 		class="flex flex-wrap items-center justify-between gap-2 border-t border-ph-border bg-ph-secondary px-4 py-2 text-xs text-ph-muted dark:border-ph-border-dark dark:bg-ph-secondary-dark dark:text-ph-muted-dark"
 	>
-		<span>Click a bar to see the companies paying that much.</span>
+		<span
+			>Click a bar to see the companies paying that much. Levels come from job titles, so they’re
+			approximate.</span
+		>
 		{#if stats && !stats.confident}
 			<span class="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-semibold text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
 				>Small sample</span
@@ -294,7 +298,7 @@
 								</td>
 								{#if !filters.level}
 									<td class="hidden whitespace-nowrap px-3 py-2 text-ph-muted dark:text-ph-muted-dark sm:table-cell"
-										>{seniorityLabel(job.seniority) || '—'}</td
+										>{salaryLevelLabel(job.seniority) || '—'}</td
 									>
 								{/if}
 								<td
