@@ -1,4 +1,4 @@
-import { CATEGORIES, getCategory, SENIORITIES } from './board';
+import { CATEGORIES, getCategory, SENIORITIES, seniorityLabel } from './board';
 import type { Job } from './board';
 
 /** One listing whose employer advertised annual pay, parsed into thousands of pounds. */
@@ -35,6 +35,21 @@ export interface SalaryFilters {
 
 const salaryPattern = /^£(\d+(?:\.\d+)?)k(?:\s*[–-]\s*£(\d+(?:\.\d+)?)k)?$/i;
 const excludedTitle = /\b(intern(ship)?|apprentice(ship)?|part[- ]time|contract(or)?)\b/i;
+
+/**
+ * Level names for pay. The feed files a role under "mid" when its title matches no level, so
+ * that group is a mix of levels, not mid-level pay: it is named for that and listed last.
+ */
+export const salaryLevelLabel = (level: string) =>
+	level === 'mid' ? 'Level not stated' : seniorityLabel(level);
+
+export const SALARY_LEVELS = [
+	...SENIORITIES.filter(({ value }) => value !== 'mid'),
+	...SENIORITIES.filter(({ value }) => value === 'mid')
+].map(({ value, label }) => ({
+	value,
+	label: value === 'mid' ? salaryLevelLabel(value) : label
+}));
 
 /** Fewer roles than this and no figure is shown at all. */
 export const MIN_ROLES = 3;
@@ -122,7 +137,7 @@ export const filterPaid = (rows: PaidJob[], filters: SalaryFilters, skip?: Dimen
 
 /** Every value a dimension can take, in a stable, meaningful order. */
 export function dimensionOptions(rows: PaidJob[], dimension: Dimension) {
-	if (dimension === 'level') return SENIORITIES.map(({ value, label }) => ({ value, label }));
+	if (dimension === 'level') return SALARY_LEVELS;
 	const kind = dimension === 'work' ? 'work' : 'industry';
 	const present = new Set(rows.map(({ job }) => valueOf[dimension](job)).filter(Boolean));
 	const known = CATEGORIES.filter((c) => c.kind === kind).map((c) => c.slug);
