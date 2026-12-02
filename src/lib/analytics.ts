@@ -9,10 +9,12 @@
  *   carry only their name and the small, fixed properties defined in `track` below.
  * - No autocapture: only the events this site sends on purpose.
  *
- * Off entirely when VITE_POSTHOG_KEY is not set (local development, tests).
+ * Off entirely when VITE_POSTHOG_KEY is not set (local development, tests), or in a browser that
+ * has visited with `?notrack=1` (the site owner's own browsers; see noTrack.ts).
  */
 import { browser } from '$app/env';
 import type { PostHog } from 'posthog-js';
+import { isTrackingOff } from './noTrack';
 
 const KEY = import.meta.env.VITE_POSTHOG_KEY as string | undefined;
 const HOST = 'https://eu.i.posthog.com';
@@ -23,7 +25,8 @@ export type Consent = 'granted' | 'denied' | 'pending';
 let client: PostHog | null = null;
 let starting: Promise<PostHog | null> | null = null;
 
-export const analyticsEnabled = (): boolean => browser && Boolean(KEY);
+export const analyticsEnabled = (): boolean =>
+	browser && Boolean(KEY) && !isTrackingOff(new URL(location.href), localStorage);
 
 /** The visitor's choice from the banner, kept in this browser. */
 export function consent(): Consent {
