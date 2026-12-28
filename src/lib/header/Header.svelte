@@ -51,20 +51,20 @@
 	};
 	// each section has its own colour: a line under the current one
 	const SECTION_COLOURS = {
-		roles: 'border-[#3a5fc4] dark:border-[#7f9cf0]',
+		roles: 'border-[#48bb78]',
 		agent: 'border-[#2b7463] dark:border-[#5fbfa8]',
 		salaries: 'border-[#3a5fc4] dark:border-[#7f9cf0]',
-		you: 'border-[#3a5fc4] dark:border-[#7f9cf0]'
+		you: 'border-[#48bb78]'
 	};
 	type SectionKey = keyof typeof SECTION_COLOURS;
 	const industries = CATEGORIES.filter((c) => c.kind === 'industry');
 	const linkClass = (active: boolean) =>
-		'shrink-0 whitespace-nowrap border-b-[3px] py-2 text-[13px] font-semibold tracking-tight transition hover:no-underline sm:py-1 ' +
+		'shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold transition hover:no-underline sm:py-1 ' +
 		(active
-			? 'border-[#3a5fc4] text-slate-900 dark:border-[#7f9cf0] dark:text-white'
+			? 'border-[#48bb78] text-slate-900 dark:text-white'
 			: 'border-transparent text-slate-600 hover:border-slate-300 dark:text-slate-300 dark:hover:border-slate-600');
 	const tabClass = (active: boolean, key: SectionKey = 'roles') =>
-		'border-b-4 transition hover:no-underline ' +
+		'border-b-[3px] transition hover:no-underline ' +
 		(active
 			? `${SECTION_COLOURS[key]} text-slate-900 dark:text-white`
 			: 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:text-white');
@@ -77,7 +77,7 @@
 		{ key: 'you', href: accountHref, label: $account.status === 'signed-in' ? 'You' : 'Sign in', to: null }
 	];
 	const barTab = (active: boolean, key: SectionKey) =>
-		'-mt-px flex flex-col items-center justify-center gap-0.5 border-t-4 pb-2 pt-1.5 text-[13px] font-bold hover:no-underline ' +
+		'-mt-px flex flex-col items-center justify-center gap-0.5 border-t-[3px] py-2 text-[11px] font-bold hover:no-underline ' +
 		(active
 			? `${SECTION_COLOURS[key]} text-slate-900 dark:text-white`
 			: 'border-transparent text-slate-500 dark:text-slate-400');
@@ -87,15 +87,15 @@
 	<header class="border-b border-slate-200 dark:border-slate-700 {onAgent ? '' : 'sm:pb-3'}">
 		<div class="flex items-center gap-2 py-3 sm:gap-6">
 			<a href="/" class="hover:no-underline" aria-label="orbbits job, home"><Logo mark={false} /></a>
-			<nav class="hidden items-center gap-5 sm:flex" aria-label="Main">
+			<nav class="hidden items-center gap-2 sm:flex" aria-label="Main">
 				<a href="/" class={tabClass(section === 'roles', 'roles')} aria-current={section === 'roles' ? 'page' : undefined} on:click={switched('board')}>
-					<span><span class="flex items-center gap-1.5 py-1 text-base font-bold">Roles</span></span>
+					<span><span class="flex items-center gap-1.5 px-1 py-0.5 text-sm font-bold">Roles</span></span>
 				</a>
 				<a href="/agent" class={tabClass(section === 'agent', 'agent')} aria-current={section === 'agent' ? 'page' : undefined} on:click={switched('agent')}>
-					<span><span class="flex items-center gap-1.5 py-1 text-base font-bold">Agent</span></span>
+					<span><span class="flex items-center gap-1.5 px-1 py-0.5 text-sm font-bold">Agent</span></span>
 				</a>
 				<a href="/salaries" class={tabClass(onSalaries, 'salaries')} aria-current={onSalaries ? 'page' : undefined}>
-					<span><span class="flex items-center gap-1.5 py-1 text-base font-bold">Salaries</span></span>
+					<span><span class="flex items-center gap-1.5 px-1 py-0.5 text-sm font-bold">Salaries</span></span>
 				</a>
 			</nav>
 			<div class="ml-auto flex items-center gap-1 sm:gap-2">
@@ -146,7 +146,7 @@
 		</div>
 		{#if !onAgent}
 			<!-- industries: desktop only; on phones the roles page has its own industry chips -->
-			<nav class="no-scrollbar fade-right hidden items-center gap-x-3 overflow-x-auto sm:flex" aria-label="Industries">
+			<nav class="no-scrollbar fade-right hidden items-center gap-1 overflow-x-auto sm:flex" aria-label="Industries">
 				{#each industries as c (c.slug)}
 					<a
 						href="/category/{c.slug}"
@@ -176,7 +176,7 @@
 					on:click={item.to ? switched(item.to === 'agent' ? 'agent' : 'board') : undefined}
 				>
 					<span
-						class="relative flex h-7 w-12 items-center justify-center"
+						class="relative flex h-8 w-12 items-center justify-center"
 					>
 						{#if item.key === 'roles'}
 							<svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"

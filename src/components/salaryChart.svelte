@@ -98,7 +98,7 @@
 			ctx.setLineDash([]);
 			ctx.globalAlpha = 1;
 			const label = `Median ${formatSalary(median)}`;
-			ctx.font = '600 13px Karla, system-ui, sans-serif';
+			ctx.font = '600 11px Karla, system-ui, sans-serif';
 			const width = ctx.measureText(label).width + 12;
 			const left = Math.min(Math.max(x - width / 2, c.chartArea.left), c.chartArea.right - width);
 			ctx.fillStyle = dark ? '#1b2145' : '#FFFFFF';
@@ -137,7 +137,7 @@
 
 	function options() {
 		const colours = theme();
-		const font = { family: 'Karla, system-ui, sans-serif', size: 13, weight: 500 };
+		const font = { family: 'Karla, system-ui, sans-serif', size: 11, weight: 500 };
 		return {
 			responsive: true,
 			maintainAspectRatio: false,
