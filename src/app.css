@@ -7,7 +7,7 @@
 /* Orbbits kit: Karla, tomato press-down buttons, outlined cards and fields */
 @font-face {
 	font-family: 'Karla';
-	src: url('/fonts/karla.woff2') format('woff2');
+	src: url('./lib/fonts/karla.woff2') format('woff2');
 	font-weight: 400 800;
 	font-display: swap;
 }
