@@ -18,22 +18,22 @@
 	let dark = false;
 	let observer: MutationObserver | null = null;
 
-	// PostHog insight palette
+	// Orbbits kit palette
 	const theme = () =>
 		dark
 			? {
-					series: [91, 123, 255],
-					text: '#EEEEF0',
-					muted: '#9EA0A8',
+					series: [127, 156, 240],
+					text: '#f1f3fa',
+					muted: '#b6bdd6',
 					grid: 'rgba(255, 255, 255, 0.08)',
-					axis: '#33353D'
+					axis: '#4d5680'
 			  }
 			: {
-					series: [29, 74, 255],
-					text: '#151515',
-					muted: '#6B6D66',
+					series: [58, 95, 196],
+					text: '#1b2145',
+					muted: '#4b506b',
 					grid: 'rgba(0, 0, 0, 0.06)',
-					axis: '#D0D1C9'
+					axis: '#a9b8c6'
 			  };
 	const rgba = ([r, g, b]: number[], a: number) => `rgba(${r}, ${g}, ${b}, ${a})`;
 
@@ -98,10 +98,10 @@
 			ctx.setLineDash([]);
 			ctx.globalAlpha = 1;
 			const label = `Median ${formatSalary(median)}`;
-			ctx.font = '600 11px Inter, system-ui, sans-serif';
+			ctx.font = '600 13px Karla, system-ui, sans-serif';
 			const width = ctx.measureText(label).width + 12;
 			const left = Math.min(Math.max(x - width / 2, c.chartArea.left), c.chartArea.right - width);
-			ctx.fillStyle = dark ? '#1D1F27' : '#FFFFFF';
+			ctx.fillStyle = dark ? '#1b2145' : '#FFFFFF';
 			ctx.strokeStyle = colours.axis;
 			ctx.beginPath();
 			// roundRect is newer than this project's TypeScript DOM types
@@ -137,7 +137,7 @@
 
 	function options() {
 		const colours = theme();
-		const font = { family: 'Inter, system-ui, sans-serif', size: 11, weight: 500 };
+		const font = { family: 'Karla, system-ui, sans-serif', size: 13, weight: 500 };
 		return {
 			responsive: true,
 			maintainAspectRatio: false,

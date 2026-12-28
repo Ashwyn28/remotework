@@ -214,7 +214,7 @@
 		</p>
 		<ul class="mt-4 grid gap-3 sm:grid-cols-2">
 			{#each elsewhere as company (company.id)}
-				<li>
+				<li class="min-w-0">
 					<a
 						href={company.careersUrl}
 						target="_blank"

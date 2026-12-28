@@ -50,7 +50,7 @@
 			<Avatar company={job.company} size="md" />
 		</a>
 		<div class="min-w-0 flex-1">
-			<p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+			<p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px]">
 				<a
 					href="/company/{job.company.id}"
 					class="font-semibold text-slate-700 hover:underline dark:text-slate-200"
@@ -69,7 +69,7 @@
 				on:click={toggle}
 			>
 				<span
-					class="block text-base font-bold text-slate-900 dark:text-white sm:text-lg"
+					class="block text-lg font-extrabold leading-tight tracking-tight text-slate-900 dark:text-white sm:text-[22px]"
 				>
 					{job.title}
 				</span>
@@ -94,12 +94,12 @@
 					{/if}
 				</span>
 				<span
-					class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500 dark:text-slate-400"
+					class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-slate-500 dark:text-slate-400"
 				>
 					<Salary {job} /><span>{details.join(' · ')}</span>
 				</span>
 				{#if job.postedDays !== null || job.verifiedDays !== null}
-					<span class="mt-0.5 hidden whitespace-nowrap text-xs text-slate-400 sm:block">
+					<span class="mt-0.5 hidden whitespace-nowrap text-sm text-slate-400 sm:block">
 						{#if job.postedDays !== null}<span>Posted {ago(job.postedDays)}</span>{/if}
 						{#if job.postedDays !== null && job.verifiedDays !== null}<span aria-hidden="true">
 								·
@@ -110,7 +110,7 @@
 					</span>
 				{/if}
 			</button>
-			<a href={jobPath(job.id)} aria-label="Job details for {job.title}" class="mt-1 inline-block text-xs font-semibold text-slate-600 underline dark:text-slate-300">Job details</a>
+			<a href={jobPath(job.id)} aria-label="Job details for {job.title}" class="mt-1 inline-block text-sm font-semibold text-slate-600 underline dark:text-slate-300">Job details</a>
 		</div>
 		<div class="hidden shrink-0 items-center gap-2 sm:flex">
 			{#if job.applyUrl}
@@ -127,7 +127,7 @@
 	</div>
 	<!-- phones: freshness and actions share one line, so the title keeps the full width -->
 	<div class="mt-3 flex items-center justify-between gap-2 sm:hidden">
-		<span class="whitespace-nowrap text-xs text-slate-400">
+		<span class="whitespace-nowrap text-sm text-slate-400">
 			{#if job.postedDays !== null}Posted {ago(job.postedDays)}{/if}{#if job.postedDays !== null && job.verifiedDays !== null} · {/if}{#if job.verifiedDays !== null}<span class="text-emerald-600 dark:text-emerald-400">✓ Still open</span>{/if}
 		</span>
 		<div class="flex items-center gap-1">
@@ -138,7 +138,7 @@
 		</div>
 	</div>
 	{#if open}
-		<div transition:slide|local class="pt-3 sm:pl-16">
+		<div transition:slide|local class="pt-3 sm:pl-[92px]">
 			{#if job.description}
 				<p class="text-sm text-slate-600 dark:text-slate-300">{job.description}</p>
 			{/if}

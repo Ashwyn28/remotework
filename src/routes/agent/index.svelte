@@ -1436,7 +1436,7 @@
 				</div>
 			{/if}
 			<form
-				class="relative rounded-2xl border border-slate-300 bg-white p-1.5 shadow-sm transition focus-within:border-accent focus-within:ring-1 focus-within:ring-accent dark:border-slate-600 dark:bg-slate-900"
+				class="relative rounded-2xl border-[1.5px] border-slate-600 bg-white p-1.5 transition focus-within:border-accent focus-within:ring-2 focus-within:ring-accent dark:border-slate-300 dark:bg-slate-900"
 				on:submit|preventDefault={() => send(input)}
 			>
 				{#if chips.length}
@@ -1515,7 +1515,7 @@
 					<button
 						type="submit"
 						disabled={busy || !ready || !input.trim()}
-						class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-white transition hover:opacity-90 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-700 dark:disabled:text-slate-500"
+						class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f4593b] text-slate-900 transition hover:bg-[#ff6d50] disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-700 dark:disabled:text-slate-500"
 						aria-label="Send"
 					>
 						<svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
@@ -1605,7 +1605,7 @@
 <style>
 	/* a soft moving highlight on the status line while the agent works */
 	.shimmer {
-		background: linear-gradient(90deg, #94a3b8 0%, #94a3b8 40%, #0f172a 50%, #94a3b8 60%, #94a3b8 100%);
+		background: linear-gradient(90deg, #626a88 0%, #626a88 40%, #1b2145 50%, #626a88 60%, #626a88 100%);
 		background-size: 200% 100%;
 		-webkit-background-clip: text;
 		background-clip: text;
@@ -1613,26 +1613,26 @@
 		animation: shimmer 1.4s linear infinite;
 	}
 	:global(.dark) .shimmer {
-		background-image: linear-gradient(90deg, #64748b 0%, #64748b 40%, #f8fafc 50%, #64748b 60%, #64748b 100%);
+		background-image: linear-gradient(90deg, #8a93b3 0%, #8a93b3 40%, #f8fafc 50%, #8a93b3 60%, #8a93b3 100%);
 	}
 	/* three bouncing dots while the agent works */
 	.typing {
 		display: inline-flex;
 		gap: 4px;
 		padding: 8px 10px;
-		border-radius: 999px;
+		border-radius: 7px;
 		background: #ffffff;
-		border: 1.5px solid #cbd5e1;
+		border: 1.5px solid #a9b8c6;
 	}
 	:global(.dark) .typing {
-		background: #0f172a;
-		border-color: #334155;
+		background: #1b2145;
+		border-color: #4d5680;
 	}
 	.typing i {
 		width: 6px;
 		height: 6px;
-		border-radius: 999px;
-		background: var(--accent, #48bb78);
+		border-radius: 2px;
+		background: var(--accent, #2b7463);
 		animation: typing 1s ease-in-out infinite;
 	}
 	.typing i:nth-child(2) {
