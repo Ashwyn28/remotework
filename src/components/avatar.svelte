@@ -16,9 +16,11 @@
 	];
 	const sizes = {
 		sm: 'h-7 w-7 text-xs',
-		md: 'h-11 w-11 text-sm',
-		lg: 'h-14 w-14 text-lg'
+		md: 'h-[68px] w-[68px] text-xl sm:h-[76px] sm:w-[76px] sm:text-2xl',
+		lg: 'h-[72px] w-[72px] text-2xl sm:h-[84px] sm:w-[84px]'
 	};
+
+	const pads = { sm: 'p-0.5', md: 'p-1.5', lg: 'p-2' };
 
 	let failed = false;
 
@@ -35,7 +37,7 @@
 	<img
 		src={company.logo}
 		alt="{company.name} logo"
-		class="{sizes[size]} shrink-0 rounded-lg bg-white object-contain p-1 ring-1 ring-slate-200 dark:ring-slate-600"
+		class="{sizes[size]} {pads[size]} shrink-0 rounded-lg bg-white object-contain ring-1 ring-slate-200 dark:ring-slate-600"
 		on:error={() => (failed = true)}
 	/>
 {:else}

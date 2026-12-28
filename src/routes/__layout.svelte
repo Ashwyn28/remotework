@@ -21,12 +21,12 @@
 	// for their highlights
 	const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 	$: accent = under(path, '/agent')
-		? '123 92 255'
+		? '43 116 99'
 		: under(path, '/salaries')
-		? '29 74 255'
+		? '58 95 196'
 		: under(path, '/saved')
-		? '249 189 43'
-		: '72 187 120';
+		? '239 196 67'
+		: '58 95 196';
 </script>
 
 <!--

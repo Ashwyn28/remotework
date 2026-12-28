@@ -5,8 +5,21 @@ const config = {
 	theme: {
 		extend: {
 			colors: {
-				// page background: a pastel blue that the white cards and green buttons sit on
-				canvas: { DEFAULT: '#edf3fb', dark: '#17223a' },
+				// page background: a pastel blue that the white cards sit on
+				canvas: { DEFAULT: '#edf3fb', dark: '#14182f' },
+				// the Orbbits kit: navy ink, blue-grey lines
+				slate: {
+					50: '#f3f7fa',
+					100: '#e6eef4',
+					200: '#c9d9e3',
+					300: '#a9b8c6',
+					400: '#626a88',
+					500: '#565c79',
+					600: '#4b506b',
+					700: '#333b63',
+					800: '#262c4f',
+					900: '#1b2145'
+				},
 				"dark-tokyo-purple-01": "#7B25F2",
 				"dark-tokyo-purple-02": "#B217E8",
 				"dark-tokyo-purple-03": "#660FAC",
@@ -37,29 +50,39 @@ const config = {
 				"dark-bedroom-green": "#ABCAC5",
 				"dark-bedroom-brown": "#B0A494",
 				"light-beach-green": "#AEC1B3",
-				"dark-beach-black": "#37454F",
-				"light-sand-green": "#F1F1E9",
-				"send-green": "#48bb78",
-				// the current section's colour, set by the layout as --accent-rgb ("72 187 120")
+				"dark-beach-black": "#1b2145",
+				"light-sand-green": "#e6eef4",
+				"send-green": "#3a5fc4",
+				// the current section's colour, set by the layout as --accent-rgb ("58 95 196")
 				accent: ({ opacityValue }) =>
 					opacityValue === undefined
-						? 'rgb(var(--accent-rgb, 72 187 120))'
-						: `rgb(var(--accent-rgb, 72 187 120) / ${opacityValue})`,
-				// PostHog-style insight tokens, used by the salary charts
+						? 'rgb(var(--accent-rgb, 58 95 196))'
+						: `rgb(var(--accent-rgb, 58 95 196) / ${opacityValue})`,
+				// insight tokens, used by the salary charts
 				ph: {
-					blue: '#1D4AFF',
-					'blue-dark': '#5B7BFF',
-					border: '#D0D1C9',
-					'border-dark': '#33353D',
+					blue: '#3a5fc4',
+					'blue-dark': '#7f9cf0',
+					border: '#a9b8c6',
+					'border-dark': '#4d5680',
 					surface: '#FFFFFF',
-					'surface-dark': '#1D1F27',
-					secondary: '#F3F4EF',
-					'secondary-dark': '#16171D',
-					text: '#151515',
-					'text-dark': '#EEEEF0',
-					muted: '#6B6D66',
-					'muted-dark': '#9EA0A8'
+					'surface-dark': '#1b2145',
+					secondary: '#f3f7fa',
+					'secondary-dark': '#262c4f',
+					text: '#1b2145',
+					'text-dark': '#f1f3fa',
+					muted: '#4b506b',
+					'muted-dark': '#b6bdd6'
 				}
+			},
+			// one corner everywhere
+			borderRadius: {
+				DEFAULT: '5px',
+				sm: '3px',
+				md: '6px',
+				lg: '7px',
+				xl: '7px',
+				'2xl': '7px',
+				full: '7px'
 			},
 			fontSize: {
 				"l": '1.0625rem'

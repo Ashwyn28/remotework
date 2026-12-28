@@ -49,24 +49,25 @@
 	const switched = (to: 'board' | 'agent') => () => {
 		if ((to === 'agent') !== onAgent) track('view_switched', { to });
 	};
-	// each section has its own colour: the current one is a pressed key in it
+	// each section has its own colour: a line under the current one
 	const SECTION_COLOURS = {
-		roles: { key: 'btn3d-primary', bar: 'border-[#1c4532] bg-[#48bb78] text-[#0b1f14] shadow-[0_2px_0_#1c4532]' },
-		agent: { key: 'btn3d-violet', bar: 'border-[#23125e] bg-[#7b5cff] text-white shadow-[0_2px_0_#23125e]' },
-		salaries: { key: 'btn3d-blue', bar: 'border-[#071a5c] bg-[#1d4aff] text-white shadow-[0_2px_0_#071a5c]' },
-		you: { key: 'btn3d-primary', bar: 'border-[#1c4532] bg-[#48bb78] text-[#0b1f14] shadow-[0_2px_0_#1c4532]' }
+		roles: 'border-[#3a5fc4] dark:border-[#7f9cf0]',
+		agent: 'border-[#2b7463] dark:border-[#5fbfa8]',
+		salaries: 'border-[#3a5fc4] dark:border-[#7f9cf0]',
+		you: 'border-[#3a5fc4] dark:border-[#7f9cf0]'
 	};
 	type SectionKey = keyof typeof SECTION_COLOURS;
 	const industries = CATEGORIES.filter((c) => c.kind === 'industry');
 	const linkClass = (active: boolean) =>
-		'shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold transition hover:no-underline sm:py-1 ' +
+		'shrink-0 whitespace-nowrap border-b-[3px] py-2 text-[13px] font-semibold tracking-tight transition hover:no-underline sm:py-1 ' +
 		(active
-			? 'bg-dark-beach-black text-white dark:bg-white dark:text-slate-900'
-			: 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700');
+			? 'border-[#3a5fc4] text-slate-900 dark:border-[#7f9cf0] dark:text-white'
+			: 'border-transparent text-slate-600 hover:border-slate-300 dark:text-slate-300 dark:hover:border-slate-600');
 	const tabClass = (active: boolean, key: SectionKey = 'roles') =>
-		active
-			? `btn3d ${SECTION_COLOURS[key].key} btn3d-sm`
-			: 'rounded-lg px-1 text-slate-600 transition hover:bg-white/70 hover:text-slate-900 hover:no-underline dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white';
+		'border-b-4 transition hover:no-underline ' +
+		(active
+			? `${SECTION_COLOURS[key]} text-slate-900 dark:text-white`
+			: 'border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:text-white');
 	// phones: the bottom tab bar
 	let tabs: { key: SectionKey; href: string; label: string; to: string | null }[];
 	$: tabs = [
@@ -75,24 +76,26 @@
 		{ key: 'salaries', href: '/salaries', label: 'Salaries', to: null },
 		{ key: 'you', href: accountHref, label: $account.status === 'signed-in' ? 'You' : 'Sign in', to: null }
 	];
-	const barTab = (active: boolean) =>
-		'flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-bold hover:no-underline ' +
-		(active ? 'text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400');
+	const barTab = (active: boolean, key: SectionKey) =>
+		'-mt-px flex flex-col items-center justify-center gap-0.5 border-t-4 pb-2 pt-1.5 text-[13px] font-bold hover:no-underline ' +
+		(active
+			? `${SECTION_COLOURS[key]} text-slate-900 dark:text-white`
+			: 'border-transparent text-slate-500 dark:text-slate-400');
 </script>
 
 <div class="mx-auto w-full max-w-5xl shrink-0 px-4 sm:px-6">
 	<header class="border-b border-slate-200 dark:border-slate-700 {onAgent ? '' : 'sm:pb-3'}">
 		<div class="flex items-center gap-2 py-3 sm:gap-6">
 			<a href="/" class="hover:no-underline" aria-label="orbbits job, home"><Logo mark={false} /></a>
-			<nav class="hidden items-center gap-2 sm:flex" aria-label="Main">
+			<nav class="hidden items-center gap-5 sm:flex" aria-label="Main">
 				<a href="/" class={tabClass(section === 'roles', 'roles')} aria-current={section === 'roles' ? 'page' : undefined} on:click={switched('board')}>
-					<span><span class="flex items-center gap-1.5 px-1 py-0.5 text-sm font-bold">Roles</span></span>
+					<span><span class="flex items-center gap-1.5 py-1 text-base font-bold">Roles</span></span>
 				</a>
 				<a href="/agent" class={tabClass(section === 'agent', 'agent')} aria-current={section === 'agent' ? 'page' : undefined} on:click={switched('agent')}>
-					<span><span class="flex items-center gap-1.5 px-1 py-0.5 text-sm font-bold">Agent</span></span>
+					<span><span class="flex items-center gap-1.5 py-1 text-base font-bold">Agent</span></span>
 				</a>
 				<a href="/salaries" class={tabClass(onSalaries, 'salaries')} aria-current={onSalaries ? 'page' : undefined}>
-					<span><span class="flex items-center gap-1.5 px-1 py-0.5 text-sm font-bold">Salaries</span></span>
+					<span><span class="flex items-center gap-1.5 py-1 text-base font-bold">Salaries</span></span>
 				</a>
 			</nav>
 			<div class="ml-auto flex items-center gap-1 sm:gap-2">
@@ -143,7 +146,7 @@
 		</div>
 		{#if !onAgent}
 			<!-- industries: desktop only; on phones the roles page has its own industry chips -->
-			<nav class="no-scrollbar fade-right hidden items-center gap-1 overflow-x-auto sm:flex" aria-label="Industries">
+			<nav class="no-scrollbar fade-right hidden items-center gap-x-3 overflow-x-auto sm:flex" aria-label="Industries">
 				{#each industries as c (c.slug)}
 					<a
 						href="/category/{c.slug}"
@@ -168,14 +171,12 @@
 			{#each tabs as item (item.key)}
 				<a
 					href={item.href}
-					class={barTab(section === item.key)}
+					class={barTab(section === item.key, item.key)}
 					aria-current={section === item.key ? 'page' : undefined}
 					on:click={item.to ? switched(item.to === 'agent' ? 'agent' : 'board') : undefined}
 				>
 					<span
-						class="relative flex h-8 w-12 items-center justify-center rounded-lg border-[1.5px] transition {section === item.key
-							? SECTION_COLOURS[item.key].bar
-							: 'border-transparent'}"
+						class="relative flex h-7 w-12 items-center justify-center"
 					>
 						{#if item.key === 'roles'}
 							<svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"

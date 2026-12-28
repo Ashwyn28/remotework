@@ -1,20 +1,21 @@
 
 
-@import "@fontsource/inter";
-/* the site font: a quirky grotesk, extra-bold for headings */
-@import "@fontsource/bricolage-grotesque/400.css";
-@import "@fontsource/bricolage-grotesque/600.css";
-@import "@fontsource/bricolage-grotesque/700.css";
-@import "@fontsource/bricolage-grotesque/800.css";
 @import "@fontsource/fira-mono";
 /* Write your global styles here, in PostCSS syntax */
 @tailwind base;
 
+/* Orbbits kit: Karla, tomato press-down buttons, outlined cards and fields */
+@font-face {
+	font-family: 'Karla';
+	src: url('/fonts/karla.woff2') format('woff2');
+	font-weight: 400 800;
+	font-display: swap;
+}
+
 
 
 :root {
-	font-family: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
-		sans-serif;
+	font-family: 'Karla', system-ui, sans-serif;
 	--font-mono: 'JetBrains Mono' !important;
 	--pure-white: #ffffff;
 	--accent-color: #ff3e00;
@@ -102,14 +103,14 @@ button:focus:not(:focus-visible) {
 @layer components {
 	h1,
 	h2 {
-		letter-spacing: -0.02em;
+		letter-spacing: -0.035em;
 	}
 
 	.btn3d {
 		position: relative;
 		top: 2px;
 		display: inline-block;
-		border-radius: 0.5rem;
+		border-radius: 7px;
 		border: 1.5px solid var(--btn-edge);
 		background: var(--btn-base);
 		text-decoration: none !important;
@@ -119,13 +120,13 @@ button:focus:not(:focus-visible) {
 	.btn3d > span {
 		display: block;
 		margin: 0 -1.5px;
-		border-radius: 0.5rem;
+		border-radius: 7px;
 		border: 1.5px solid var(--btn-edge);
 		background: var(--btn-face);
 		color: var(--btn-ink);
 		padding: 0.5rem 1.25rem;
 		font-size: 0.9375rem;
-		font-weight: 800;
+		font-weight: 700;
 		line-height: 1.25rem;
 		text-align: center;
 		white-space: nowrap;
@@ -139,7 +140,7 @@ button:focus:not(:focus-visible) {
 		transform: translateY(-2px);
 	}
 	.btn3d:focus-visible {
-		outline: 2px solid var(--btn-edge);
+		outline: 3px solid #1b2145;
 		outline-offset: 3px;
 	}
 	.btn3d:disabled,
@@ -161,47 +162,81 @@ button:focus:not(:focus-visible) {
 		width: 100%;
 	}
 
-	/* orbbits green; dark ink reads better on it than white */
+	/* the one main action on a screen */
 	.btn3d-primary {
-		--btn-face: #48bb78;
-		--btn-base: #2f855a;
-		--btn-edge: #1c4532;
-		--btn-ink: #0b1f14;
+		--btn-face: #f4593b;
+		--btn-base: #b8351b;
+		--btn-edge: #b8351b;
+		--btn-ink: #1b2145;
 	}
-	/* section keys: Agent is violet, Salaries is chart blue */
-	.btn3d-violet {
-		--btn-face: #7b5cff;
-		--btn-base: #5236d6;
-		--btn-edge: #23125e;
-		--btn-ink: #ffffff;
-	}
-	.btn3d-blue {
-		--btn-face: #1d4aff;
-		--btn-base: #0f2fb8;
-		--btn-edge: #071a5c;
-		--btn-ink: #ffffff;
+	.btn3d-primary:hover {
+		--btn-face: #ff6d50;
 	}
 	.btn3d-secondary {
 		--btn-face: #ffffff;
-		--btn-base: #c3d5ec;
-		--btn-edge: #3f5373;
-		--btn-ink: #0f172a;
+		--btn-base: #b8351b;
+		--btn-edge: #b8351b;
+		--btn-ink: #1b2145;
+	}
+	.btn3d-secondary:hover {
+		--btn-face: #d9e8f0;
 	}
 	.dark .btn3d-secondary {
-		--btn-face: #22304d;
-		--btn-base: #0b1222;
-		--btn-edge: #64748b;
-		--btn-ink: #f1f5f9;
+		--btn-face: #1d2240;
+		--btn-ink: #f1f3fa;
+	}
+	.dark .btn3d-secondary:hover {
+		--btn-face: #333b63;
+	}
+	.dark .btn3d:focus-visible {
+		outline-color: #f1f3fa;
 	}
 	.btn3d-danger {
-		--btn-face: #fb7185;
-		--btn-base: #be123c;
-		--btn-edge: #4c0519;
-		--btn-ink: #1f0610;
+		--btn-face: #b8351b;
+		--btn-base: #1b2145;
+		--btn-edge: #1b2145;
+		--btn-ink: #ffffff;
 	}
 }
 
 @tailwind utilities;
+@tailwind variants;
+
+/* quiet text stays readable on the dark surfaces */
+.dark .text-slate-400,
+.dark .dark\:text-slate-400,
+.dark .dark\:text-slate-500 {
+	color: #a6afcb;
+}
+.dark .text-send-green {
+	color: #9db3f5;
+}
+.dark .text-accent {
+	color: #9db3f5;
+}
+.dark .text-send-green.group,
+.dark input.text-send-green {
+	color: #3a5fc4;
+}
+
+/* outline fields */
+#svelte input:not([type='checkbox']):not([type='radio']):not([type='file']),
+#svelte select {
+	border-width: 1.5px;
+	border-color: #4b506b;
+}
+.dark #svelte input:not([type='checkbox']):not([type='radio']):not([type='file']),
+.dark #svelte select {
+	border-color: #b6bdd6;
+}
+#svelte :focus-visible:not(textarea):not(.btn3d) {
+	outline: 3px solid #1b2145;
+	outline-offset: 2px;
+	box-shadow: none;
+}
+.dark #svelte :focus-visible:not(textarea):not(.btn3d) {
+	outline-color: #f1f3fa;
+}
 
 .dark-ocean {
 	color: #37454F
@@ -237,3 +272,6 @@ button:focus:not(:focus-visible) {
 	}
 }
 
+.dark ::placeholder {
+	color: #a6afcb !important;
+}
