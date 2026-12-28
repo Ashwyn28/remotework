@@ -16,11 +16,11 @@
 	];
 	const sizes = {
 		sm: 'h-7 w-7 text-xs',
-		md: 'h-12 w-12 text-base sm:h-14 sm:w-14 sm:text-lg',
-		lg: 'h-14 w-14 text-lg sm:h-16 sm:w-16 sm:text-xl'
+		md: 'h-11 w-11 text-sm',
+		lg: 'h-14 w-14 text-lg'
 	};
 
-	const pads = { sm: 'p-0.5', md: 'p-1', lg: 'p-1.5' };
+	const pads = { sm: 'p-0.5', md: 'p-1', lg: 'p-1' };
 
 	let failed = false;
 

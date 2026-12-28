@@ -138,7 +138,7 @@
 		</div>
 	</div>
 	{#if open}
-		<div transition:slide|local class="pt-3 sm:pl-[72px]">
+		<div transition:slide|local class="pt-3 sm:pl-16">
 			{#if job.description}
 				<p class="text-sm text-slate-600 dark:text-slate-300">{job.description}</p>
 			{/if}
