@@ -1515,7 +1515,7 @@
 					<button
 						type="submit"
 						disabled={busy || !ready || !input.trim()}
-						class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f4593b] text-slate-900 transition hover:bg-[#ff6d50] disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-700 dark:disabled:text-slate-500"
+						class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#48bb78] text-slate-900 transition hover:bg-[#5cca8a] disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-700 dark:disabled:text-slate-500"
 						aria-label="Send"
 					>
 						<svg viewBox="0 0 20 20" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"

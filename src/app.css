@@ -4,7 +4,7 @@
 /* Write your global styles here, in PostCSS syntax */
 @tailwind base;
 
-/* Orbbits kit: Karla, tomato press-down buttons, outlined cards and fields */
+/* Orbbits kit: Karla, green press-down buttons, outlined cards and fields */
 @font-face {
 	font-family: 'Karla';
 	src: url('./lib/fonts/karla.woff2') format('woff2');
@@ -164,18 +164,18 @@ button:focus:not(:focus-visible) {
 
 	/* the one main action on a screen */
 	.btn3d-primary {
-		--btn-face: #f4593b;
-		--btn-base: #b8351b;
-		--btn-edge: #b8351b;
+		--btn-face: #48bb78;
+		--btn-base: #2f855a;
+		--btn-edge: #2f855a;
 		--btn-ink: #1b2145;
 	}
 	.btn3d-primary:hover {
-		--btn-face: #ff6d50;
+		--btn-face: #5cca8a;
 	}
 	.btn3d-secondary {
 		--btn-face: #ffffff;
-		--btn-base: #b8351b;
-		--btn-edge: #b8351b;
+		--btn-base: #2f855a;
+		--btn-edge: #2f855a;
 		--btn-ink: #1b2145;
 	}
 	.btn3d-secondary:hover {
@@ -208,15 +208,23 @@ button:focus:not(:focus-visible) {
 .dark .dark\:text-slate-500 {
 	color: #a6afcb;
 }
-.dark .text-send-green {
-	color: #9db3f5;
+/* the green is a fill; as small text it needs a deeper shade, and dark ink on top of it */
+.text-send-green {
+	color: #28754c;
+}
+.bg-send-green {
+	color: #1b2145;
+}
+.dark .text-send-green,
+.dark .agent-layout .text-accent {
+	color: #6fd39a;
 }
 .dark .text-accent {
 	color: #9db3f5;
 }
 .dark .text-send-green.group,
 .dark input.text-send-green {
-	color: #3a5fc4;
+	color: #2f855a;
 }
 
 /* outline fields */

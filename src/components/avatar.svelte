@@ -20,8 +20,6 @@
 		lg: 'h-14 w-14 text-lg'
 	};
 
-	const pads = { sm: 'p-0.5', md: 'p-1', lg: 'p-1' };
-
 	let failed = false;
 
 	$: initials = company.name
@@ -37,7 +35,7 @@
 	<img
 		src={company.logo}
 		alt="{company.name} logo"
-		class="{sizes[size]} {pads[size]} shrink-0 rounded-lg bg-white object-contain ring-1 ring-slate-200 dark:ring-slate-600"
+		class="{sizes[size]} shrink-0 rounded-lg bg-white object-contain p-1 ring-1 ring-slate-200 dark:ring-slate-600"
 		on:error={() => (failed = true)}
 	/>
 {:else}

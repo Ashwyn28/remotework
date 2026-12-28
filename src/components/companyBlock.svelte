@@ -60,7 +60,7 @@
 			<Avatar {company} size="lg" />
 			<div class="min-w-0 flex-1">
 				<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-					<h3 class="flex items-center gap-1.5 text-xl font-extrabold text-slate-900 dark:text-white">
+					<h3 class="flex items-center gap-1.5 text-lg font-bold text-slate-900 dark:text-white">
 						<a href="/company/{company.id}" class="hover:underline">{company.name}</a>
 						{#if company.verified}
 							<svg
@@ -204,7 +204,7 @@
 						>
 					{/if}
 				</div>
-				<a href={jobPath(job.id)} aria-label="Job details for {job.title}" class="mb-2 inline-block text-sm font-semibold text-slate-600 underline dark:text-slate-300">Job details</a>
+				<a href={jobPath(job.id)} aria-label="Job details for {job.title}" class="mb-2 inline-block text-xs font-semibold text-slate-600 underline dark:text-slate-300">Job details</a>
 				{#if open === job.id && job.description}
 					<p class="pt-3 text-sm text-slate-600 dark:text-slate-300" transition:slide|local>
 						{job.description}

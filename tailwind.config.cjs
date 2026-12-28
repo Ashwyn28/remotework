@@ -52,12 +52,12 @@ const config = {
 				"light-beach-green": "#AEC1B3",
 				"dark-beach-black": "#1b2145",
 				"light-sand-green": "#e6eef4",
-				"send-green": "#3a5fc4",
-				// the current section's colour, set by the layout as --accent-rgb ("58 95 196")
+				"send-green": "#48bb78",
+				// the current section's colour, set by the layout as --accent-rgb ("72 187 120")
 				accent: ({ opacityValue }) =>
 					opacityValue === undefined
-						? 'rgb(var(--accent-rgb, 58 95 196))'
-						: `rgb(var(--accent-rgb, 58 95 196) / ${opacityValue})`,
+						? 'rgb(var(--accent-rgb, 72 187 120))'
+						: `rgb(var(--accent-rgb, 72 187 120) / ${opacityValue})`,
 				// insight tokens, used by the salary charts
 				ph: {
 					blue: '#3a5fc4',
