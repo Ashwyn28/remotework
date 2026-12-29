@@ -4,7 +4,7 @@
 /* Write your global styles here, in PostCSS syntax */
 @tailwind base;
 
-/* Orbbits kit: Karla, green press-down buttons, 2px ink outlines */
+/* Orbbits kit: Karla, green press-down buttons, white boxes without outlines */
 @font-face {
 	font-family: 'Karla';
 	src: url('./lib/fonts/karla.woff2') format('woff2');
@@ -110,7 +110,7 @@ button:focus:not(:focus-visible) {
 		position: relative;
 		top: 2px;
 		display: inline-block;
-		border-radius: 14px;
+		border-radius: 10px;
 		border: 2px solid var(--btn-edge);
 		background: var(--btn-base);
 		text-decoration: none !important;
@@ -120,7 +120,7 @@ button:focus:not(:focus-visible) {
 	.btn3d > span {
 		display: block;
 		margin: 0 -2px;
-		border-radius: 14px;
+		border-radius: 10px;
 		border: 2px solid var(--btn-edge);
 		background: var(--btn-face);
 		color: var(--btn-ink);
@@ -165,8 +165,8 @@ button:focus:not(:focus-visible) {
 	/* the one main action on a screen */
 	.btn3d-primary {
 		--btn-face: #48bb78;
-		--btn-base: #1b2145;
-		--btn-edge: #1b2145;
+		--btn-base: #2f855a;
+		--btn-edge: #2f855a;
 		--btn-ink: #1b2145;
 	}
 	.btn3d-primary:hover {
@@ -174,19 +174,16 @@ button:focus:not(:focus-visible) {
 	}
 	.btn3d-secondary {
 		--btn-face: #ffffff;
-		--btn-base: #1b2145;
-		--btn-edge: #1b2145;
+		--btn-base: #bcc4d6;
+		--btn-edge: #bcc4d6;
 		--btn-ink: #1b2145;
 	}
 	.btn3d-secondary:hover {
-		--btn-face: #dfe1ec;
-	}
-	.dark .btn3d-primary,
-	.dark .btn3d-secondary {
-		--btn-base: #7d87b5;
-		--btn-edge: #7d87b5;
+		--btn-face: #f1f3f8;
 	}
 	.dark .btn3d-secondary {
+		--btn-base: #4d5680;
+		--btn-edge: #4d5680;
 		--btn-face: #1d2240;
 		--btn-ink: #f1f3fa;
 	}
@@ -198,8 +195,8 @@ button:focus:not(:focus-visible) {
 	}
 	.btn3d-danger {
 		--btn-face: #b8351b;
-		--btn-base: #1b2145;
-		--btn-edge: #1b2145;
+		--btn-base: #76140c;
+		--btn-edge: #76140c;
 		--btn-ink: #ffffff;
 	}
 }
@@ -232,26 +229,39 @@ button:focus:not(:focus-visible) {
 	color: #2f855a;
 }
 
-/* boxes, chips and pop-ups: one ink outline. Dividers (border-t, border-b) stay light. */
-.border:is(.border-slate-200, .border-slate-300, .border-ph-border):not(.border-dashed, :hover) {
-	border-color: #1b2145;
+/* The coloured face meets its side without a line around it */
+.btn3d-primary > span,
+.btn3d-danger > span {
+	border-color: var(--btn-face) !important;
 }
+
+/* Boxes (rounded-xl, and the salary panels) are plain white. Things you press or pick keep a soft line.
+   The box keeps its transparent border so no size changes. */
 .border:is(.border-slate-200, .border-slate-300, .border-ph-border):not(.border-dashed) {
 	border-width: 2px;
 }
+.border:is(.border-slate-200, .border-slate-300, .border-ph-border):not(.border-dashed, :hover) {
+	border-color: #c6cddc;
+}
 .dark .border:is(.border-slate-200, .border-slate-300, .border-ph-border):not(.border-dashed, :hover) {
-	border-color: #7d87b5;
+	border-color: #4d5680;
+}
+#svelte .border:is(.rounded-xl, .overflow-hidden.border-ph-border):not(.border-dashed, .absolute, .fixed, button:hover, a:hover) {
+	border-color: transparent;
+}
+.overflow-hidden.border-ph-border:not(.absolute) {
+	border-radius: 16px;
 }
 
 /* outline fields */
 #svelte input:not([type='checkbox']):not([type='radio']):not([type='file']),
 #svelte select {
 	border-width: 2px;
-	border-color: #1b2145;
+	border-color: #929ab4;
 }
 .dark #svelte input:not([type='checkbox']):not([type='radio']):not([type='file']),
 .dark #svelte select {
-	border-color: #b6bdd6;
+	border-color: #7d87b5;
 }
 #svelte :focus-visible:not(textarea):not(.btn3d) {
 	outline: 3px solid #1b2145;
