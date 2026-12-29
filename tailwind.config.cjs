@@ -5,8 +5,8 @@ const config = {
 	theme: {
 		extend: {
 			colors: {
-				// page background: a pastel blue that the white cards sit on
-				canvas: { DEFAULT: '#edf3fb', dark: '#14182f' },
+				// page background: a pale green that the white cards sit on
+				canvas: { DEFAULT: '#e2f4e9', dark: '#14182f' },
 				// the Orbbits kit: navy ink, blue-grey lines
 				slate: {
 					50: '#f3f7fa',
@@ -74,15 +74,15 @@ const config = {
 					'muted-dark': '#b6bdd6'
 				}
 			},
-			// one corner everywhere
+			// roomy corners on anything with an outline, smaller ones on tags
 			borderRadius: {
-				DEFAULT: '5px',
-				sm: '3px',
-				md: '6px',
-				lg: '7px',
-				xl: '7px',
-				'2xl': '7px',
-				full: '7px'
+				DEFAULT: '6px',
+				sm: '4px',
+				md: '12px',
+				lg: '14px',
+				xl: '14px',
+				'2xl': '14px',
+				full: '14px'
 			},
 			fontSize: {
 				"l": '1.0625rem'

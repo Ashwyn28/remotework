@@ -30,7 +30,7 @@
 		</g>
 	</svg>
 	{/if}
-	<span class="whitespace-nowrap text-xl font-extrabold tracking-tight text-slate-900 dark:text-white"
+	<span class="whitespace-nowrap text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white"
 		>orbbits <span class="text-[#48bb78]">job</span></span
 	>
 </span>
