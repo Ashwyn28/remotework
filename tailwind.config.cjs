@@ -74,15 +74,15 @@ const config = {
 					'muted-dark': '#b6bdd6'
 				}
 			},
-			// roomy corners on anything with an outline, smaller ones on tags
+			// large corners on boxes, smaller on buttons and fields, smallest on chips and tags
 			borderRadius: {
 				DEFAULT: '6px',
 				sm: '4px',
-				md: '12px',
-				lg: '14px',
-				xl: '14px',
-				'2xl': '14px',
-				full: '14px'
+				md: '10px',
+				lg: '10px',
+				xl: '16px',
+				'2xl': '16px',
+				full: '8px'
 			},
 			fontSize: {
 				"l": '1.0625rem'

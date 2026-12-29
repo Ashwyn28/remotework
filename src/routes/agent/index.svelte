@@ -1436,7 +1436,7 @@
 				</div>
 			{/if}
 			<form
-				class="relative rounded-2xl border-2 border-slate-900 bg-white p-1.5 transition focus-within:border-accent focus-within:ring-2 focus-within:ring-accent dark:border-slate-300 dark:bg-slate-900"
+				class="relative rounded-2xl border-2 border-[#929ab4] bg-white p-1.5 transition focus-within:border-accent focus-within:ring-2 focus-within:ring-accent dark:border-[#7d87b5] dark:bg-slate-900"
 				on:submit|preventDefault={() => send(input)}
 			>
 				{#if chips.length}
