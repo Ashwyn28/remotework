@@ -4,7 +4,7 @@
 /* Write your global styles here, in PostCSS syntax */
 @tailwind base;
 
-/* Orbbits kit: Karla, green press-down buttons, outlined cards and fields */
+/* Orbbits kit: Karla, green press-down buttons, 2px ink outlines */
 @font-face {
 	font-family: 'Karla';
 	src: url('./lib/fonts/karla.woff2') format('woff2');
@@ -110,8 +110,8 @@ button:focus:not(:focus-visible) {
 		position: relative;
 		top: 2px;
 		display: inline-block;
-		border-radius: 7px;
-		border: 1.5px solid var(--btn-edge);
+		border-radius: 14px;
+		border: 2px solid var(--btn-edge);
 		background: var(--btn-base);
 		text-decoration: none !important;
 		cursor: pointer;
@@ -119,9 +119,9 @@ button:focus:not(:focus-visible) {
 	}
 	.btn3d > span {
 		display: block;
-		margin: 0 -1.5px;
-		border-radius: 7px;
-		border: 1.5px solid var(--btn-edge);
+		margin: 0 -2px;
+		border-radius: 14px;
+		border: 2px solid var(--btn-edge);
 		background: var(--btn-face);
 		color: var(--btn-ink);
 		padding: 0.5rem 1.25rem;
@@ -165,8 +165,8 @@ button:focus:not(:focus-visible) {
 	/* the one main action on a screen */
 	.btn3d-primary {
 		--btn-face: #48bb78;
-		--btn-base: #2f855a;
-		--btn-edge: #2f855a;
+		--btn-base: #1b2145;
+		--btn-edge: #1b2145;
 		--btn-ink: #1b2145;
 	}
 	.btn3d-primary:hover {
@@ -174,12 +174,17 @@ button:focus:not(:focus-visible) {
 	}
 	.btn3d-secondary {
 		--btn-face: #ffffff;
-		--btn-base: #2f855a;
-		--btn-edge: #2f855a;
+		--btn-base: #1b2145;
+		--btn-edge: #1b2145;
 		--btn-ink: #1b2145;
 	}
 	.btn3d-secondary:hover {
-		--btn-face: #d9e8f0;
+		--btn-face: #dfe1ec;
+	}
+	.dark .btn3d-primary,
+	.dark .btn3d-secondary {
+		--btn-base: #7d87b5;
+		--btn-edge: #7d87b5;
 	}
 	.dark .btn3d-secondary {
 		--btn-face: #1d2240;
@@ -227,11 +232,22 @@ button:focus:not(:focus-visible) {
 	color: #2f855a;
 }
 
+/* boxes, chips and pop-ups: one ink outline. Dividers (border-t, border-b) stay light. */
+.border:is(.border-slate-200, .border-slate-300, .border-ph-border):not(.border-dashed, :hover) {
+	border-color: #1b2145;
+}
+.border:is(.border-slate-200, .border-slate-300, .border-ph-border):not(.border-dashed) {
+	border-width: 2px;
+}
+.dark .border:is(.border-slate-200, .border-slate-300, .border-ph-border):not(.border-dashed, :hover) {
+	border-color: #7d87b5;
+}
+
 /* outline fields */
 #svelte input:not([type='checkbox']):not([type='radio']):not([type='file']),
 #svelte select {
-	border-width: 1.5px;
-	border-color: #4b506b;
+	border-width: 2px;
+	border-color: #1b2145;
 }
 .dark #svelte input:not([type='checkbox']):not([type='radio']):not([type='file']),
 .dark #svelte select {
