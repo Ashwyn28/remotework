@@ -25,6 +25,7 @@ import {
 	WORK_MODES
 } from './board';
 import { CURRENCY, fold, isMu, PER_PERIOD, PLACE_RULES } from './region';
+import { findSkills, skillName, skillPattern } from './skills';
 import type { Company, Job, Place, Preferences, Seniority, Stage, WorkMode } from './board';
 
 export interface Brief extends Preferences {
@@ -112,9 +113,12 @@ const ALL_INDUSTRY_WORDS: [RegExp, string][] = [
 	[/\b(big tech|faang|mag(nificent)? ?7|magnificent seven)\b/i, 'magnificent-7']
 ];
 
-// only the industries this edition has
+// only the industries this edition has. In Mauritius "cloud" is a skill in IT services roles, not
+// a sign that someone wants software companies.
 const INDUSTRY_WORDS = ALL_INDUSTRY_WORDS.filter(([, slug]) =>
 	CATEGORIES.some((c) => c.slug === slug)
+).map(([re, slug]): [RegExp, string] =>
+	isMu ? [new RegExp(re.source.replace('|cloud', ''), 'i'), slug] : [re, slug]
 );
 
 const WORK_WORDS: [RegExp, string][] = [
@@ -254,16 +258,18 @@ export function understand(text: string, companies: Company[]): { changes: Chang
 
 	// skills, skipping words already understood as a work type ("data", "growth")
 	const seen = new Set<string>();
-	for (const m of t.matchAll(SKILL_RE)) {
-		const word = m[1].toLowerCase();
+	const skills = isMu
+		? findSkills(t)
+		: [...t.matchAll(SKILL_RE)].map((m) => ({ word: m[1].toLowerCase(), index: m.index ?? 0 }));
+	for (const { word, index } of skills) {
 		if (seen.has(word) || (word === 'go' && !/\bgo(lang)?\b(?! to| for| with| back)/.test(lower))) continue;
 		if (['growth', 'brand', 'payments', 'infrastructure'].includes(word) && changes.length) continue;
 		seen.add(word);
 		changes.push({
 			field: 'keywords',
-			op: negated(t, m.index ?? 0) ? 'remove' : 'add',
+			op: negated(t, index) ? 'remove' : 'add',
 			value: word === 'golang' ? 'go' : word,
-			label: word === 'c\\+\\+' ? 'C++' : word
+			label: word === 'c\\+\\+' ? 'C++' : isMu ? skillName(word) : word
 		});
 	}
 
@@ -343,7 +349,7 @@ export function briefChips(b: Brief, companies: Company[]): Change[] {
 		...b.modes.map((v) => ({ field: 'modes', op: 'remove', value: v, label: label.mode(v) })),
 		...b.seniorities.map((v) => ({ field: 'seniorities', op: 'remove', value: v, label: label.seniority(v) })),
 		...b.stages.map((v) => ({ field: 'stages', op: 'remove', value: v, label: label.stage(v) })),
-		...b.keywords.map((v) => ({ field: 'keywords', op: 'remove', value: v, label: `“${v}”` })),
+		...b.keywords.map((v) => ({ field: 'keywords', op: 'remove', value: v, label: `“${isMu ? skillName(v) : v}”` })),
 		...b.companies.map((v) => ({ field: 'companies', op: 'remove', value: v, label: `At ${name(v)}` })),
 		...b.excluded.map((v) => ({ field: 'excluded', op: 'remove', value: v, label: `Not ${name(v)}` })),
 		...(b.minSalary ? [{ field: 'minSalary', op: 'set', value: 0, label: `${CURRENCY}${b.minSalary}k+${PER_PERIOD}` }] : []),
@@ -355,7 +361,7 @@ export function briefChips(b: Brief, companies: Company[]): Change[] {
 // Tools
 // ---------------------------------------------------------------------------
 
-const wordRe = (w: string) => new RegExp(`\\b${w}\\b`, 'i');
+const wordRe = (w: string) => (isMu ? skillPattern(w) : new RegExp(`\\b${w}\\b`, 'i'));
 
 /** Run the brief over the board, recording each tool call. */
 export function runBrief(brief: Brief, jobs: Job[]): { hits: Hit[]; steps: Step[] } {
@@ -396,7 +402,9 @@ export function runBrief(brief: Brief, jobs: Job[]): { hits: Hit[]; steps: Step[
 				'text.search',
 				{ any_of: brief.keywords, fields: ['title', 'description'] },
 				() => hard.filter((j) => brief.keywords.some((k) => wordRe(k).test(`${j.title} ${j.description}`))),
-				(r) => `${r.length.toLocaleString()} mention ${brief.keywords.join(' or ')}`
+				(r) => `${r.length.toLocaleString()} mention ${brief.keywords
+					.map((k) => (isMu ? skillName(k) : k))
+					.join(' or ')}`
 		  )
 		: hard;
 
@@ -438,9 +446,9 @@ function hit(job: Job, brief: Brief): Hit {
 		);
 	for (const k of brief.keywords) {
 		if (wordRe(k).test(job.title)) {
-			reasons.push(`${k} in title`);
+			reasons.push(`${isMu ? skillName(k) : k} in title`);
 			score = Math.min(100, score + 5);
-		} else if (wordRe(k).test(job.description)) reasons.push(`Mentions ${k}`);
+		} else if (wordRe(k).test(job.description)) reasons.push(`Mentions ${isMu ? skillName(k) : k}`);
 	}
 	if (job.postedDays !== null && job.postedDays <= NEW_DAYS) reasons.push('New this week');
 	return { job, score, reasons };
@@ -481,7 +489,7 @@ export function suggestions(brief: Brief, hits: Hit[]): string[] {
 	if (hits.length >= 2) out.push('Compare the top two');
 	if (hits.length) out.push('Save the top 3');
 	if (hits.length && !brief.fresh) out.push(isMu ? 'Watch this search' : 'Watch this every morning');
-	if (!hits.length && brief.keywords.length) out.push(`Drop ${brief.keywords[0]}`);
+	if (!hits.length && brief.keywords.length) out.push(`Drop ${isMu ? skillName(brief.keywords[0]) : brief.keywords[0]}`);
 	if (!hits.length && brief.minSalary) out.push('Any pay');
 	// the busiest company among the results, as a quick way to narrow
 	const counts = new Map<string, number>();

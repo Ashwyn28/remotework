@@ -48,7 +48,7 @@ Nothing goes to the live agent or to analytics.
 ## Tests
 
 ```bash
-node --test tests/redact.test.mjs tests/no-track.test.mjs
+node --test tests/redact.test.mjs tests/skills.test.mjs tests/no-track.test.mjs
 npm run build && node --test tests/seo.test.mjs
 VITE_REGION=mu npm run build && node --test tests/seo-mu.test.mjs
 ```
