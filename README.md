@@ -1,7 +1,8 @@
 # orbbits job
 
 One codebase, two editions: the UK site (the default) and Mauritius (`VITE_REGION=mu`). What differs
-between them is in `src/lib/region.ts`.
+between them is in `src/lib/region.ts`. They are live at <https://jobs.orbbits.io> and
+<https://mu.orbbits.io>; `infra/deploy.sh` in the backend repo builds and deploys both.
 
 ## Run the Mauritius edition
 
@@ -36,7 +37,7 @@ cd ~/remotework-backend-mu
 `BACKEND` and `DATA` (the folder holding `data/board.json`) point elsewhere; `MU_NO_OPEN=1` leaves the
 browser alone. Accounts are held in memory and vanish when it stops.
 
-Nothing goes to the live agent or to analytics.
+Run locally, nothing goes to the live agent or to analytics.
 
 ### What needs you
 

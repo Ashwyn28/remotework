@@ -24,11 +24,11 @@ const siteAdapter = {
 		builder.writeServer(`${lambdaDir}/server`);
 		builder.copy('scripts/ssr-lambda.mjs', `${lambdaDir}/handler.mjs`);
 		if (mauritius) {
-			// the renderer's default address is the UK site; Mauritius has only the local one
+			// the renderer's default address is the UK site
 			const handler = readFileSync(`${lambdaDir}/handler.mjs`, 'utf8');
 			writeFileSync(
 				`${lambdaDir}/handler.mjs`,
-				handler.replace('https://jobs.orbbits.io', 'http://localhost:3001')
+				handler.replace('https://jobs.orbbits.io', 'https://mu.orbbits.io')
 			);
 		}
 		for (const file of readdirSync('build')) {

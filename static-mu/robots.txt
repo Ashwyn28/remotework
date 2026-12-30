@@ -1,4 +1,4 @@
 # https://www.robotstxt.org/robotstxt.html
 User-agent: *
 Disallow:
-Sitemap: http://localhost:3001/sitemap.xml
+Sitemap: https://mu.orbbits.io/sitemap.xml

@@ -82,8 +82,8 @@ export const LOWEST_PAY = isMu ? 10 : 15;
 /** the minimum-salary choices in the questions; 0 means any */
 export const SALARY_FLOORS = isMu ? [0, 40, 60, 80, 100, 150] : [0, 50, 70, 90, 110, 130];
 
-/** Where the site lives. Mauritius has no public address yet, so it uses the local one. */
-export const SITE_ORIGIN = isMu ? 'http://localhost:3001' : 'https://jobs.orbbits.io';
+/** Where the site lives. */
+export const SITE_ORIGIN = isMu ? 'https://mu.orbbits.io' : 'https://jobs.orbbits.io';
 
 /** the country, in titles and Google's job data */
 export const COUNTRY = isMu
@@ -95,12 +95,12 @@ export const COUNTRY_LOCATION = isMu
 	? /\bMauritius\b/i
 	: /\b(?:UK|United Kingdom|Great Britain|England|Scotland|Wales|Northern Ireland|London|Manchester|Edinburgh|Glasgow|Bristol|Cambridge|Oxford|Leeds|Cardiff|Belfast|Birmingham|Newcastle|Brighton|Reading|Sheffield|Nottingham|Liverpool)\b/i;
 
-/** Page wording that names the country or the feed's schedule (nothing is scheduled locally). */
+/** Page wording that names the country. */
 export const COPY = isMu
 	? {
 			homeTitle: 'Latest engineering jobs in Mauritius | orbbits job',
 			homeDescription:
-				'Browse software engineering and data jobs in Mauritius, including remote and hybrid roles.',
+				'Browse software engineering and data jobs in Mauritius, including remote and hybrid roles. Listings are refreshed daily.',
 			inCountry: 'in Mauritius',
 			categoryDescription: (name: string) =>
 				`Browse open ${name} roles in Mauritius. Compare locations and work arrangements and apply with employers directly.`,

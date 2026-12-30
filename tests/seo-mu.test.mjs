@@ -6,7 +6,7 @@ import { test } from 'node:test';
 const built = new URL('../.svelte-kit/lambda/handler.mjs', import.meta.url);
 let isMauritius = false;
 try {
-	isMauritius = readFileSync(built, 'utf8').includes('http://localhost:3001');
+	isMauritius = readFileSync(built, 'utf8').includes('https://mu.orbbits.io');
 } catch {
 	// nothing built yet
 }
@@ -59,7 +59,7 @@ test('Mauritius pages claim no pay until a role states it', { skip: !isMauritius
 		const page = await request(path);
 		assert.equal(page.statusCode, 200, path);
 		assert.doesNotMatch(page.body, figure, path);
-		assert.ok(page.body.includes(`rel="canonical" href="http://localhost:3001${path}"`), path);
+		assert.ok(page.body.includes(`rel="canonical" href="https://mu.orbbits.io${path}"`), path);
 		assert.ok(!page.body.includes('jobs.orbbits.io'), path);
 	}
 	const job = await request(`/jobs/${roleId}`);
