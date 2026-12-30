@@ -62,8 +62,7 @@ const MU_PLACES: PlaceRule[] = [
 export const PLACE_RULES: PlaceRule[] = isMu ? MU_PLACES : UK_PLACES;
 
 /** Text with accents removed, so "Ébène" reads as "Ebene". Keeps every character's position. */
-export const fold = (text: string): string =>
-	text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+export const fold = (text: string): string => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 /** Browser-storage key. The editions share an address in development, so each keeps its own. */
 export const storageKey = (key: string): string => (isMu ? `mu.${key}` : key);

@@ -29,7 +29,8 @@ test('.mu links are removed', () => {
 });
 
 test('dates and ordinary figures survive', () => {
-	const text = 'Developer 2017 - 2021, then 2021-2024. 2019 2020. 01/2017 - 12/2021.\n2015 - 2017\n25,000 users.';
+	const text =
+		'Developer 2017 - 2021, then 2021-2024. 2019 2020. 01/2017 - 12/2021.\n2015 - 2017\n25,000 users.';
 	assert.equal(redact(text, 'mu'), text);
 });
 

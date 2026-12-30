@@ -57,8 +57,14 @@ async function request(method: string, path: string, body?: unknown): Promise<Me
 	return data;
 }
 
-/** Google's client ID, and the CSRF cookie needed before any write. */
-export async function signInConfig(): Promise<{ google_client_id: string }> {
+/**
+ * Google's client ID, and the CSRF cookie needed before any write. `test_credentials` is sent
+ * only by a local dev server started with --accept-test-credentials.
+ */
+export async function signInConfig(): Promise<{
+	google_client_id: string;
+	test_credentials?: boolean;
+}> {
 	const res = await fetch(`${API}/auth/config/`, { credentials: 'same-origin' });
 	if (!res.ok) throw new Error('Sign-in is not available right now.');
 	return res.json();
@@ -142,6 +148,9 @@ export async function signInWithGoogle(credential: string): Promise<void> {
 	adopt(await request('POST', '/auth/google/', { credential }));
 	if (get(account).status === 'signed-in') track('signed_in', {});
 }
+
+/** Local development only: the dev server accepts this in place of a Google credential. */
+export const signInWithTestAccount = () => signInWithGoogle('test:local:tester@example.test');
 
 /** Forget this browser's copy too, so the next person on a shared computer starts fresh. */
 function clearLocal(): void {
