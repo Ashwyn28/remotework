@@ -1,12 +1,16 @@
 import type { RequestHandler } from '@sveltejs/kit';
 import { loadBoard, topJobs } from '$lib/board';
+import { isMu } from '$lib/region';
+import { paidJobs } from '$lib/salaries';
 import { absoluteUrl, escapeMarkup, isJobId, jobPath } from '$lib/seo';
 
 export const get: RequestHandler = async () => {
 	const { jobs, offline } = await loadBoard();
 	if (offline) return { status: 503, body: 'The job board is temporarily unavailable' };
 
-	const paths = new Set(['/', '/salaries']);
+	const paths = new Set(['/']);
+	// Mauritius lists the salaries page only once a role there states its pay
+	if (!isMu || paidJobs(jobs).length) paths.add('/salaries');
 	for (const job of topJobs(jobs)) {
 		if (job.industry) paths.add(`/category/${encodeURIComponent(job.industry)}`);
 		if (job.workType) paths.add(`/category/${encodeURIComponent(job.workType)}`);

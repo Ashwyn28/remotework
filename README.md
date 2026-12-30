@@ -20,10 +20,19 @@ Once, for Google sign-in and Claude replies, make the backend's Python environme
 ```bash
 cd ~/remotework-backend-mu
 python3 -m venv .local/venv
-.local/venv/bin/pip install google-auth requests anthropic
+.local/venv/bin/pip install google-auth requests anthropic starlette httpx
 ```
 
-It needs the Mauritius backend at `~/remotework-backend-mu` and a board file built by the feed.
+It needs the Mauritius backend at `~/remotework-backend-mu` and the board file in its
+`.local/mu-site-data`.
+
+Refresh the roles (this reads employers' careers sites):
+
+```bash
+cd ~/remotework-backend-mu
+.local/venv/bin/python -m jobfeed sync --region mu --out .local/mu-site-data
+```
+
 `BACKEND` and `DATA` (the folder holding `data/board.json`) point elsewhere; `MU_NO_OPEN=1` leaves the
 browser alone. Accounts are held in memory and vanish when it stops.
 
@@ -41,6 +50,7 @@ Nothing goes to the live agent or to analytics.
 ```bash
 node --test tests/redact.test.mjs tests/no-track.test.mjs
 npm run build && node --test tests/seo.test.mjs
+VITE_REGION=mu npm run build && node --test tests/seo-mu.test.mjs
 ```
 
 ---

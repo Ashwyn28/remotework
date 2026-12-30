@@ -1,6 +1,6 @@
 import { CATEGORIES, getCategory, SENIORITIES, seniorityLabel } from './board';
 import type { Job } from './board';
-import { CURRENCY, isMu, LOWEST_PAY, SALARY_PATTERN } from './region';
+import { CURRENCY, LOWEST_PAY, SALARY_PATTERN } from './region';
 
 /** One listing whose employer advertised annual pay, parsed into thousands (see region.ts). */
 export interface PaidJob {
@@ -68,10 +68,9 @@ export function formatSalaryRange(low: number, high: number) {
  * Full-time roles with employer-advertised pay in a range we can read. Roles open worldwide are
  * not evidence of what jobs in Mauritius pay.
  */
-export function paidJobs(jobs: Job[], estimates = false): PaidJob[] {
+export function paidJobs(jobs: Job[]): PaidJob[] {
 	return jobs.flatMap((job) => {
-		const wantedPay = estimates ? job.salaryEstimated : job.salaryAdvertised;
-		if (!wantedPay || job.worldwide || excludedTitle.test(job.title)) return [];
+		if (!job.salaryAdvertised || job.worldwide || excludedTitle.test(job.title)) return [];
 		const match = SALARY_PATTERN.exec(job.salary.trim());
 		if (!match) return [];
 		const low = Number(match[1]);
@@ -79,16 +78,6 @@ export function paidJobs(jobs: Job[], estimates = false): PaidJob[] {
 		if (low < LOWEST_PAY || high > 500 || low > high) return [];
 		return [{ job, low, high, mid: (low + high) / 2 }];
 	});
-}
-
-/**
- * What the salaries page shows: posted pay, except that in Mauritius, while employers post too
- * little for any figure, it shows our estimates and says so.
- */
-export function salaryRows(jobs: Job[]): { paid: PaidJob[]; estimated: boolean } {
-	const posted = paidJobs(jobs);
-	if (!isMu || posted.length >= MIN_ROLES) return { paid: posted, estimated: false };
-	return { paid: paidJobs(jobs, true), estimated: true };
 }
 
 /**

@@ -475,7 +475,8 @@ export function suggestions(brief: Brief, hits: Hit[]): string[] {
 	if (!brief.industries.length) out.push(isMu ? 'Only IT services and fintech' : 'Only AI and fintech');
 	if (!brief.places.length) out.push(isMu ? 'In Ebene or remote' : 'In London or remote');
 	if (hits.length > 30 && !brief.seniorities.length) out.push('Senior and staff only');
-	if (hits.length > 30 && !brief.minSalary) out.push(isMu ? 'Over Rs 80k' : 'Over £100k');
+	if (hits.length > 30 && !brief.minSalary && (!isMu || hits.some((h) => h.job.salary)))
+		out.push(isMu ? 'Over Rs 80k' : 'Over £100k');
 	if (hits.length > 20 && !brief.fresh) out.push('Just the new ones');
 	if (hits.length >= 2) out.push('Compare the top two');
 	if (hits.length) out.push('Save the top 3');

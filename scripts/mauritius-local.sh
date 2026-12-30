@@ -17,18 +17,8 @@ fail() {
 }
 
 [ -f "$BACKEND/jobapi/devserver.py" ] || fail "no backend at $BACKEND. Set BACKEND to the Mauritius backend worktree."
-if [ -z "${DATA:-}" ]; then
-	# the first of these that holds a board: built here, or in the feed's own worktree
-	FEED="$HOME/remotework-backend/.claude/worktrees/mauritius-feed"
-	DATA="$BACKEND/.local/site-data-mu"
-	for candidate in "$DATA" "$BACKEND/.local/mu-site-data" "$FEED/.local/site-data-mu" "$FEED/.local/mu-site-data"; do
-		if [ -f "$candidate/data/board.json" ]; then
-			DATA="$candidate"
-			break
-		fi
-	done
-fi
-[ -f "$DATA/data/board.json" ] || fail "no board file at $DATA/data/board.json. Build it with the feed, or set DATA to the folder that holds it."
+DATA="${DATA:-$BACKEND/.local/mu-site-data}"
+[ -f "$DATA/data/board.json" ] || fail "no board file at $DATA/data/board.json. Build it (see "Refresh the roles" in README.md) or set DATA to the folder that holds it."
 for port in $API_PORT $SITE_PORT; do
 	if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
 		fail "port $port is already in use (lsof -nP -iTCP:$port -sTCP:LISTEN shows by what). UK local development also uses 3001."

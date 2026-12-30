@@ -108,10 +108,12 @@ export const COPY = isMu
 				`Browse ${count} open roles at ${name}, see job details and apply through the employer.`,
 			salariesTitle: 'Tech salaries in Mauritius by level | orbbits job',
 			salariesDescription:
-				'Monthly pay for tech roles in Mauritius at each level, from posted pay or, where employers post too little, labelled estimates.',
+				'How advertised monthly pay for tech roles in Mauritius is spread at each level, and which companies pay it.',
 			ownRoles: 'roles',
 			ownRolesLink: 'Roles',
-			estimateTitle: 'Estimated from published salary guides. The employer has not posted pay.'
+			noPayTitle: 'Tech pay in Mauritius | orbbits job',
+			noPay: 'No open role in Mauritius states its pay yet.',
+			estimateTitle: 'An estimate. The employer has not posted pay.'
 	  }
 	: {
 			homeTitle: 'Latest UK engineering jobs | orbbits job',
@@ -127,5 +129,7 @@ export const COPY = isMu
 				'How advertised pay for UK tech roles is spread at each level, and which companies pay it.',
 			ownRoles: 'UK roles',
 			ownRolesLink: 'UK roles',
+			noPayTitle: '',
+			noPay: '',
 			estimateTitle: 'Estimated from similar roles. The employer has not posted pay.'
 	  };
