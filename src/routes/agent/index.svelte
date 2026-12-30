@@ -159,6 +159,11 @@
 	$: if (browser) localStorage.setItem(storageKey('agent.brief'), JSON.stringify(brief));
 	$: if (browser) localStorage.setItem(storageKey('agent.watches'), JSON.stringify(watches));
 
+	// Mauritius: say how many of the roles are in Mauritius
+	$: abroad = jobs.filter((j) => j.worldwide).length;
+	$: heroCount = isMu
+		? `${(jobs.length - abroad).toLocaleString()} roles in Mauritius, ${abroad.toLocaleString()} remote worldwide.`
+		: `${jobs.length.toLocaleString()} roles, updated daily.`;
 	$: chips = briefChips(brief, companies);
 	$: saved = jobs.filter((j) => $tracked[j.id]);
 	$: briefJson = JSON.stringify(
@@ -1161,7 +1166,7 @@
 						What are you looking for?
 					</h1>
 					<p class="mt-1 text-sm text-slate-500 dark:text-slate-400 sm:mt-2 sm:text-base">
-						{#if ready && !offline}Ask in your own words. {jobs.length.toLocaleString()} {isMu ? 'roles.' : 'roles, updated daily.'}{:else if offline}The board is offline right now.{:else}Loading…{/if}
+						{#if ready && !offline}Ask in your own words. {heroCount}{:else if offline}The board is offline right now.{:else}Loading…{/if}
 					</p>
 					<ul class="mt-6 grid gap-3 sm:grid-cols-2">
 						{#each EXAMPLES as ex}

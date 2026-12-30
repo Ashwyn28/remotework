@@ -18,7 +18,8 @@
 	{:else}
 		<span
 			class="inline-flex items-center whitespace-nowrap rounded-md bg-emerald-50 px-1.5 py-0.5 text-[13px] font-bold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200"
-			title="Salary posted by the employer"><span class="sr-only">Salary</span>{job.salary}{PER_PERIOD}</span
+			title="Salary posted by the employer"
+			><span class="sr-only">Salary</span>{job.salary}{PER_PERIOD}</span
 		>
 	{/if}
 {/if}

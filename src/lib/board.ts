@@ -300,7 +300,7 @@ const shared = (slug: string, changes: Partial<Category> = {}): Category => ({
 	...changes
 });
 
-/** Mauritius industries, then the two kinds of work its feed lists. */
+/** The industries the Mauritius feed has companies in, then the two kinds of work its feed lists. */
 const muCategories = (): Category[] => [
 	shared('robotics-and-deep-tech', {
 		slug: 'it-services',
@@ -316,8 +316,6 @@ const muCategories = (): Category[] => [
 	}),
 	shared('ai', { blurb: 'Companies building with AI.' }),
 	shared('consumer'),
-	shared('health-and-life-sciences'),
-	shared('climate-and-energy'),
 	shared('engineering'),
 	shared('data')
 ];

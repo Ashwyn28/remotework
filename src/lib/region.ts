@@ -109,7 +109,8 @@ export const COPY = isMu
 			salariesTitle: 'Tech salaries in Mauritius by level | orbbits job',
 			salariesDescription:
 				'How advertised monthly pay for tech roles in Mauritius is spread at each level, and which companies pay it.',
-			ownRoles: 'roles'
+			ownRoles: 'roles',
+			ownRolesLink: 'Roles'
 	  }
 	: {
 			homeTitle: 'Latest UK engineering jobs | orbbits job',
@@ -123,5 +124,6 @@ export const COPY = isMu
 			salariesTitle: 'UK tech salaries by level | orbbits job',
 			salariesDescription:
 				'How advertised pay for UK tech roles is spread at each level, and which companies pay it.',
-			ownRoles: 'UK roles'
+			ownRoles: 'UK roles',
+			ownRolesLink: 'UK roles'
 	  };

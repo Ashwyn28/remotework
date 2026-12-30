@@ -271,7 +271,8 @@
 								>{company.blurb}</span
 							>
 						</span>
-						<span class="shrink-0 text-sm font-semibold text-send-green">{COPY.ownRoles} ↗</span>
+						<span class="shrink-0 text-sm font-semibold text-send-green">{COPY.ownRolesLink} ↗</span
+						>
 					</a>
 				</li>
 			{/each}

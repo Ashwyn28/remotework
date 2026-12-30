@@ -9,7 +9,7 @@ import { browser } from '$app/env';
 import { writable } from 'svelte/store';
 import { jobPlaces, PLACES, wanted } from './board';
 import type { Job, Place } from './board';
-import { CURRENCY, fold, isMu, PER_PERIOD, REGION, storageKey } from './region';
+import { CURRENCY, fold, isMu, REGION, storageKey } from './region';
 import { redact } from './redact';
 
 const PROFILE_KEY = storageKey('agent.profile');
@@ -234,6 +234,8 @@ const fieldQuestion = (
 const RIGHT_TO_WORK = isMu ? 'Right to work in Mauritius' : 'Right to work in the UK';
 const PERMIT = isMu ? 'Needs a work or occupation permit' : 'Needs sponsorship';
 
+const SALARY_LABEL = isMu ? 'Monthly salary expectation' : 'Salary expectation';
+
 /** A stated salary in thousands: "£95k", "Rs 80,000", "80k", "80". */
 function salaryFigure(reply: string): string | null {
 	const m = isMu
@@ -307,7 +309,7 @@ export const QUESTIONS: Question[] = [
 			return salaryFigure(r);
 		},
 		known: (p) => 'salary' in p.answers,
-		label: `Salary expectation${PER_PERIOD}`,
+		label: SALARY_LABEL,
 		show: (p) => p.answers.salary || '—'
 	},
 	{
@@ -439,7 +441,7 @@ export function fillApplication(job: Job, p: Profile): Application {
 		you(RIGHT_TO_WORK, p.answers.rightToWork ?? ''),
 		you(isMu ? PERMIT : 'Requires sponsorship', p.answers.sponsorship ?? ''),
 		you('Notice period', p.answers.notice ?? ''),
-		you(`Salary expectation${PER_PERIOD}`, p.answers.salary ?? ''),
+		you(SALARY_LABEL, p.answers.salary ?? ''),
 		you('Work set-up', p.answers.setup ?? ''),
 		{ label: 'How did you hear about us?', value: 'orbbits job board', source: 'drafted' as const }
 	].filter((f) => f.value);

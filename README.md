@@ -15,6 +15,14 @@ This starts the backend on 127.0.0.1:8795 and the site on 127.0.0.1:3001, and op
 including `127.0.0.1:3001`. Ctrl-C stops both. UK development also uses port 3001, so run one at a
 time.
 
+Once, for Google sign-in and Claude replies, make the backend's Python environment:
+
+```bash
+cd ~/remotework-backend-mu
+python3 -m venv .local/venv
+.local/venv/bin/pip install google-auth requests anthropic
+```
+
 It needs the Mauritius backend at `~/remotework-backend-mu` and a board file built by the feed.
 `BACKEND` and `DATA` (the folder holding `data/board.json`) point elsewhere; `MU_NO_OPEN=1` leaves the
 browser alone. Accounts are held in memory and vanish when it stops.
