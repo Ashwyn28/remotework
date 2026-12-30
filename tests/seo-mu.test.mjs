@@ -1,6 +1,6 @@
 // The Mauritius renderer. Run after `VITE_REGION=mu npm run build`; skipped on a UK build.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const built = new URL('../.svelte-kit/lambda/handler.mjs', import.meta.url);
@@ -86,4 +86,14 @@ test('Mauritius pages claim no pay until a role states it', { skip: !isMauritius
 	assert.doesNotMatch(paid.body, /noindex/);
 	assert.match((await request('/')).body, /Rs 60k – Rs 90k a month/);
 	assert.ok((await request('/sitemap.xml')).body.includes('/salaries'));
+});
+
+// Holds whatever VITE_POSTHOG_KEY or .env.production said when the site was built.
+test('a Mauritius build carries no analytics key', { skip: !isMauritius }, () => {
+	const root = new URL('../build/', import.meta.url);
+	const files = readdirSync(root, { recursive: true }).filter((f) => f.endsWith('.js'));
+	assert.ok(files.length > 0);
+	for (const file of files) {
+		assert.doesNotMatch(readFileSync(new URL(file, root), 'utf8'), /phc_[A-Za-z0-9]{10}/, file);
+	}
 });
