@@ -21,8 +21,10 @@ import {
 	STAGES,
 	stageLabel,
 	topJobs,
+	wanted,
 	WORK_MODES
 } from './board';
+import { CURRENCY, fold, isMu, PER_PERIOD, PLACE_RULES } from './region';
 import type { Company, Job, Place, Preferences, Seniority, Stage, WorkMode } from './board';
 
 export interface Brief extends Preferences {
@@ -96,7 +98,9 @@ export interface Hit {
 // Vocabulary
 // ---------------------------------------------------------------------------
 
-const INDUSTRY_WORDS: [RegExp, string][] = [
+const ALL_INDUSTRY_WORDS: [RegExp, string][] = [
+	[/\b(it services|outsourcing|consultanc\w*|systems integrat\w*|bpo)\b/i, 'it-services'],
+	[/\b(telecoms?|telecommunications?)\b/i, 'telecoms'],
 	[/\b(fintech|payments?|banking|banks?|lending|crypto)\b/i, 'fintech'],
 	[/\b(ai|a\.i\.|llms?|frontier|model labs?|genai|artificial intelligence)\b/i, 'ai'],
 	[/\b(climate|energy|clean ?tech|carbon|sustainab\w*)\b/i, 'climate-and-energy'],
@@ -108,6 +112,11 @@ const INDUSTRY_WORDS: [RegExp, string][] = [
 	[/\b(big tech|faang|mag(nificent)? ?7|magnificent seven)\b/i, 'magnificent-7']
 ];
 
+// only the industries this edition has
+const INDUSTRY_WORDS = ALL_INDUSTRY_WORDS.filter(([, slug]) =>
+	CATEGORIES.some((c) => c.slug === slug)
+);
+
 const WORK_WORDS: [RegExp, string][] = [
 	[/\b(engineer\w*|developers?|dev|swe|software|backend|back-end|frontend|front-end|full[- ]?stack|sre|devops)\b/i, 'engineering'],
 	[/\b(design\w*|ux|ui designer)\b/i, 'design'],
@@ -118,11 +127,22 @@ const WORK_WORDS: [RegExp, string][] = [
 	[/\b(operations|ops|people team|recruit\w*|finance roles?|support)\b/i, 'operations']
 ];
 
-const PLACE_WORDS: [RegExp, Place][] = [
+const REMOTE_WORDS: [RegExp, Place] = [/\b(remote|wfh|work from home|from home)\b/i, 'remote'];
+
+const UK_PLACE_WORDS: [RegExp, Place][] = [
 	[/\blondon\b/i, 'london'],
 	[/\b(manchester|edinburgh|glasgow|bristol|cambridge|oxford|leeds|cardiff|belfast|birmingham|elsewhere in the uk|outside london)\b/i, 'uk'],
-	[/\b(remote|wfh|work from home|from home)\b/i, 'remote']
+	REMOTE_WORDS
 ];
+
+const PLACE_WORDS: [RegExp, Place][] = isMu
+	? [
+			...PLACE_RULES.flatMap(({ value, match }): [RegExp, Place][] =>
+				match ? [[match, value]] : []
+			),
+			REMOTE_WORDS
+	  ]
+	: UK_PLACE_WORDS;
 
 const MODE_WORDS: [RegExp, WorkMode][] = [
 	[/\bhybrid\b/i, 'hybrid'],
@@ -144,6 +164,7 @@ const STAGE_WORDS: [RegExp, Stage[]][] = [
 	[/\bseries ?b\b/i, ['series-b']],
 	[/\b(scale-?ups?|series ?c|late[- ]stage)\b/i, ['series-c-plus']],
 	[/\b(public|listed|big compan\w*)\b/i, ['public']],
+	...(isMu ? [[/\bprivate\b/i, ['private']] as [RegExp, Stage[]]] : []),
 	[/\bbootstrapped\b/i, ['bootstrapped']]
 ];
 
@@ -207,7 +228,7 @@ export function understand(text: string, companies: Company[]): { changes: Chang
 
 	const changes: Change[] = [
 		...scan(t, INDUSTRY_WORDS, 'industries', label.industry),
-		...scan(t, PLACE_WORDS, 'places', label.place),
+		...scan(fold(t), PLACE_WORDS, 'places', label.place),
 		...scan(t, MODE_WORDS, 'modes', label.mode),
 		...scan(t, SENIORITY_WORDS, 'seniorities', label.seniority),
 		...scan(t, STAGE_WORDS, 'stages', label.stage)
@@ -215,11 +236,15 @@ export function understand(text: string, companies: Company[]): { changes: Chang
 
 	changes.push(...scan(t, WORK_WORDS, 'workTypes', label.work));
 
-	// pay: "over £120k", "at least 100k", "100k+"
-	const pay = /(?:£|\$|€)?\s?(\d{2,3})\s?k\b\+?/i.exec(t);
+	// pay: "over £120k", "at least 100k", "100k+"; in Mauritius "Rs 80k", "80,000 rupees"
+	const pay = (
+		isMu
+			? /(?<![£$€\d,.])(?<![£$€]\s)(\d{2,3})(?:\s?k\b\+?|,?000(?![\d,]))/i
+			: /(?:£|\$|€)?\s?(\d{2,3})\s?k\b\+?/i
+	).exec(t);
 	if (pay) {
 		const k = Number(pay[1]);
-		changes.push({ field: 'minSalary', op: 'set', value: k, label: `£${k}k or more` });
+		changes.push({ field: 'minSalary', op: 'set', value: k, label: `${CURRENCY}${k}k${PER_PERIOD} or more` });
 	}
 	if (/\b(any (pay|salary)|don'?t care about (pay|salary))\b/i.test(t))
 		changes.push({ field: 'minSalary', op: 'set', value: 0, label: 'Any pay' });
@@ -321,7 +346,7 @@ export function briefChips(b: Brief, companies: Company[]): Change[] {
 		...b.keywords.map((v) => ({ field: 'keywords', op: 'remove', value: v, label: `“${v}”` })),
 		...b.companies.map((v) => ({ field: 'companies', op: 'remove', value: v, label: `At ${name(v)}` })),
 		...b.excluded.map((v) => ({ field: 'excluded', op: 'remove', value: v, label: `Not ${name(v)}` })),
-		...(b.minSalary ? [{ field: 'minSalary', op: 'set', value: 0, label: `£${b.minSalary}k+` }] : []),
+		...(b.minSalary ? [{ field: 'minSalary', op: 'set', value: 0, label: `${CURRENCY}${b.minSalary}k+${PER_PERIOD}` }] : []),
 		...(b.fresh ? [{ field: 'fresh', op: 'set', value: false, label: `Last ${NEW_DAYS} days` }] : [])
 	] as Change[];
 }
@@ -344,6 +369,9 @@ export function runBrief(brief: Brief, jobs: Job[]): { hits: Hit[]; steps: Step[
 
 	const all = time('board.read', { source: '/data/board.json' }, () => topJobs(jobs), (r) => `${r.length.toLocaleString()} open roles at top companies`);
 
+	// Mauritius: roles open worldwide only once remote work, or their employer, is asked for
+	const open = brief.companies.length ? all : wanted(all, brief.places, brief.modes);
+
 	const hard = time(
 		'board.filter',
 		compact({
@@ -352,7 +380,7 @@ export function runBrief(brief: Brief, jobs: Job[]): { hits: Hit[]; steps: Step[
 			posted_within_days: brief.fresh ? NEW_DAYS : undefined
 		}),
 		() =>
-			all.filter(
+			open.filter(
 				(j) =>
 					(!brief.modes.length || (j.mode !== null && brief.modes.includes(j.mode))) &&
 					(!brief.companies.length || brief.companies.includes(j.company.id)) &&
@@ -384,6 +412,7 @@ export function runBrief(brief: Brief, jobs: Job[]): { hits: Hit[]; steps: Step[
 				.filter((h) => h.score >= MATCH_THRESHOLD)
 				.sort(
 					(a, b) =>
+						Number(a.job.worldwide) - Number(b.job.worldwide) ||
 						b.score - a.score ||
 						a.job.company.rank - b.job.company.rank ||
 						(a.job.postedDays ?? 999) - (b.job.postedDays ?? 999)
@@ -404,7 +433,9 @@ function hit(job: Job, brief: Brief): Hit {
 	if (place) reasons.push(label.place(place));
 	if (job.seniority && brief.seniorities.includes(job.seniority)) reasons.push(label.seniority(job.seniority));
 	const top = salaryTop(job.salary);
-	if (brief.minSalary && top !== null && top >= brief.minSalary) reasons.push(job.salaryEstimated ? `Est. up to £${top}k` : `Pays up to £${top}k`);
+	if (brief.minSalary && top !== null && top >= brief.minSalary) reasons.push(
+			`${job.salaryEstimated ? 'Est.' : 'Pays'} up to ${CURRENCY}${top}k${PER_PERIOD}`
+		);
 	for (const k of brief.keywords) {
 		if (wordRe(k).test(job.title)) {
 			reasons.push(`${k} in title`);
@@ -441,14 +472,14 @@ export const list = (items: string[]): string =>
 /** Next moves worth offering, based on what the results look like. */
 export function suggestions(brief: Brief, hits: Hit[]): string[] {
 	const out: string[] = [];
-	if (!brief.industries.length) out.push('Only AI and fintech');
-	if (!brief.places.length) out.push('In London or remote');
+	if (!brief.industries.length) out.push(isMu ? 'Only IT services and fintech' : 'Only AI and fintech');
+	if (!brief.places.length) out.push(isMu ? 'In Ebene or remote' : 'In London or remote');
 	if (hits.length > 30 && !brief.seniorities.length) out.push('Senior and staff only');
-	if (hits.length > 30 && !brief.minSalary) out.push('Over £100k');
+	if (hits.length > 30 && !brief.minSalary) out.push(isMu ? 'Over Rs 80k' : 'Over £100k');
 	if (hits.length > 20 && !brief.fresh) out.push('Just the new ones');
 	if (hits.length >= 2) out.push('Compare the top two');
 	if (hits.length) out.push('Save the top 3');
-	if (hits.length && !brief.fresh) out.push('Watch this every morning');
+	if (hits.length && !brief.fresh) out.push(isMu ? 'Watch this search' : 'Watch this every morning');
 	if (!hits.length && brief.keywords.length) out.push(`Drop ${brief.keywords[0]}`);
 	if (!hits.length && brief.minSalary) out.push('Any pay');
 	// the busiest company among the results, as a quick way to narrow
@@ -459,11 +490,18 @@ export function suggestions(brief: Brief, hits: Hit[]): string[] {
 	return out.slice(0, 4);
 }
 
-export const EXAMPLES = [
-	'Senior backend roles at AI companies in London',
-	'Remote platform engineering at fintechs, over £90k',
-	'Rust or Go engineering at deep tech companies',
-	'New machine learning roles this week'
-];
+export const EXAMPLES = isMu
+	? [
+			'Software engineering in Ebene',
+			'Senior data roles in Mauritius',
+			'Remote engineering roles',
+			'Java or .NET roles at IT services companies'
+	  ]
+	: [
+			'Senior backend roles at AI companies in London',
+			'Remote platform engineering at fintechs, over £90k',
+			'Rust or Go engineering at deep tech companies',
+			'New machine learning roles this week'
+	  ];
 
 export { CATEGORIES, STAGES };

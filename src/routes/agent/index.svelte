@@ -2,7 +2,15 @@
 	import { browser } from '$app/env';
 	import { onMount, tick } from 'svelte';
 	import { fade, fly, slide } from 'svelte/transition';
-	import { ago, getCategory, loadBoard, salaryLabel, seniorityLabel, stageLabel } from '$lib/board';
+	import {
+		ago,
+		getCategory,
+		loadBoard,
+		PLACES,
+		salaryLabel,
+		seniorityLabel,
+		stageLabel
+	} from '$lib/board';
 	import type { Company, Job } from '$lib/board';
 	import { setStatus, tracked } from '$lib/personal';
 	import {
@@ -36,7 +44,7 @@
 		readCv
 	} from '$lib/profile';
 	import type { Application, Profile, Question } from '$lib/profile';
-	import { storageKey } from '$lib/region';
+	import { isMu, storageKey } from '$lib/region';
 	import Avatar from '../../components/avatar.svelte';
 	import JobCard from '../../components/jobCard.svelte';
 	import { lengthBucket, track } from '$lib/analytics';
@@ -369,7 +377,9 @@
 				const summary = briefChips(brief, companies).map((c) => c.label).join(' · ') || 'Everything on the board';
 				update(msg, {
 					thinking: false,
-					text: `I can check the board after each morning’s sync (06:00 UK) and flag new roles that fit this brief.`,
+					text: isMu
+						? 'I can check the board after each update and flag new roles that fit this brief.'
+						: 'I can check the board after each morning’s sync (06:00 UK) and flag new roles that fit this brief.',
 					proposal: { kind: 'watch', brief, summary, status: 'pending' }
 				});
 			} else if (command.kind === 'shortlist' && /appl/i.test(said)) {
@@ -769,6 +779,7 @@
 	const strings = (value: unknown): string[] =>
 		Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string').map((v) => v.trim()).filter(Boolean) : [];
 
+	const PLACE_VALUES = PLACES.map((x) => x.value);
 	const INDUSTRY_SLUGS = CATEGORIES.filter((c) => c.kind === 'industry').map((c) => c.slug);
 	const WORK_SLUGS = CATEGORIES.filter((c) => c.kind === 'work').map((c) => c.slug);
 
@@ -819,7 +830,7 @@
 				...EMPTY_BRIEF,
 				industries: pick(input.industries, INDUSTRY_SLUGS),
 				workTypes: pick(input.work_types, WORK_SLUGS),
-				places: pick(input.places, ['london', 'uk', 'remote'] as const),
+				places: pick(input.places, PLACE_VALUES),
 				modes: pick(input.modes, ['remote', 'hybrid', 'onsite'] as const),
 				seniorities: pick(input.seniorities, ['junior', 'mid', 'senior', 'staff', 'manager'] as const),
 				stages: pick(input.stages, STAGES.map((x) => x.value)),
@@ -881,7 +892,7 @@
 			const summary = briefChips(brief, companies).map((c) => c.label).join(' · ') || 'Everything on the board';
 			update(msg, { proposal: { kind: 'watch', brief, summary, status: 'pending' } });
 			done('asked to confirm');
-			return { text: `A card asking the person to confirm a daily watch for "${summary}" is shown.` };
+			return { text: `A card asking the person to confirm a ${isMu ? '' : 'daily '}watch for "${summary}" is shown.` };
 		}
 
 		if (name === 'find_cv_matches') {
@@ -893,7 +904,7 @@
 			const candidates = cvCandidates(p, jobs, {
 				industries: pick(input.industries, INDUSTRY_SLUGS),
 				workTypes: pick(input.work_types, WORK_SLUGS),
-				places: pick(input.places, ['london', 'uk', 'remote'] as const),
+				places: pick(input.places, PLACE_VALUES),
 				exclude: new Set(Object.keys($tracked).filter((id) => $tracked[id].status === 'applied'))
 			});
 			const firstTime = !cvSent;
@@ -1150,7 +1161,7 @@
 						What are you looking for?
 					</h1>
 					<p class="mt-1 text-sm text-slate-500 dark:text-slate-400 sm:mt-2 sm:text-base">
-						{#if ready && !offline}Ask in your own words. {jobs.length.toLocaleString()} roles, updated daily.{:else if offline}The board is offline right now.{:else}Loading…{/if}
+						{#if ready && !offline}Ask in your own words. {jobs.length.toLocaleString()} {isMu ? 'roles.' : 'roles, updated daily.'}{:else if offline}The board is offline right now.{:else}Loading…{/if}
 					</p>
 					<ul class="mt-6 grid gap-3 sm:grid-cols-2">
 						{#each EXAMPLES as ex}
@@ -1382,7 +1393,7 @@
 											<p class="text-sm">Your CV and every answer will be removed from this browser. You can upload again any time.</p>
 										{:else}
 											<p class="text-sm">
-												<span class="text-slate-400 dark:text-slate-500">Daily at 06:00 ·</span>
+												<span class="text-slate-400 dark:text-slate-500">{isMu ? 'When the board updates' : 'Daily at 06:00'} ·</span>
 												{m.proposal.summary}
 											</p>
 										{/if}
@@ -1584,7 +1595,7 @@
 					{#each watches as w, i}
 						<li class="flex items-start gap-3 text-sm">
 							<span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-							<span class="flex-1">{w.summary}<span class="block text-xs text-slate-400 dark:text-slate-500">Daily at 06:00</span></span>
+							<span class="flex-1">{w.summary}<span class="block text-xs text-slate-400 dark:text-slate-500">{isMu ? 'When the board updates' : 'Daily at 06:00'}</span></span>
 							<button class="text-slate-400 dark:text-slate-500 hover:text-slate-900 dark:hover:text-white" aria-label="Stop watching" on:click={() => (watches = watches.filter((_, k) => k !== i))}>✕</button>
 						</li>
 					{/each}
