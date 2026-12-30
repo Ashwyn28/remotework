@@ -33,6 +33,7 @@
 		presentStages,
 		topCompanies
 	} from '$lib/board';
+	import { COPY, isMu } from '$lib/region';
 	import { preferences } from '$lib/personal';
 	import type { CategoryKind, Company, Filters, Job } from '$lib/board';
 	import Avatar from '../../components/avatar.svelte';
@@ -59,14 +60,36 @@
 	$: category = getCategory(slug, kind);
 	$: otherKind = (kind === 'industry' ? 'work' : 'industry') as CategoryKind;
 	// only roles the visitor could do from where they said they can work
-	$: reachable = inPlaces(jobs, $preferences.places);
+	$: reachable = inPlaces(
+		jobs.filter((j) => !j.worldwide),
+		$preferences.places
+	);
+	// Mauritius: remote roles are always listed here, after those in Mauritius
+	$: remote = jobs.filter((j) => j.worldwide);
 	$: all = topCompanies(reachable, slug);
-	// companies whose roles are only on their own careers site, e.g. Google in the Magnificent 7
+	// companies whose roles are only on their own careers site
 	$: elsewhere = kind === 'industry' ? linkOnlyCompanies(companies, slug) : [];
-	$: inThisCategory = all.flatMap((g) => g.jobs);
+	$: allAbroad = topCompanies(remote, slug);
+	$: inThisCategory = [...all, ...allAbroad].flatMap((g) => g.jobs);
+	// one chip per company, counting its roles both in Mauritius and remote
+	$: hiring = [...all, ...allAbroad].reduce(
+		(list, g) => {
+			const found = list.find((h) => h.company.id === g.company.id);
+			if (found) found.roles += g.jobs.length;
+			else list.push({ company: g.company, roles: g.jobs.length });
+			return list;
+		},
+		[] as { company: Company; roles: number }[]
+	);
 	$: refinements = categorySummaries(inThisCategory, otherKind);
-	$: groups = topCompanies(applyFilters(reachable, filters), ...(refine ? [slug, refine] : [slug]));
+	$: slugs = refine ? [slug, refine] : [slug];
+	$: groups = topCompanies(applyFilters(reachable, filters), ...slugs);
+	$: abroad = topCompanies(applyFilters(remote, filters), ...slugs);
 	$: roleCount = groups.reduce((n, g) => n + g.jobs.length, 0);
+	$: abroadCount = abroad.reduce((n, g) => n + g.jobs.length, 0);
+	$: where = !isMu
+		? ' where you can work'
+		: ` in Mauritius${abroadCount ? ` · ${abroadCount} remote, open to Mauritius` : ''}`;
 
 	const chipBase =
 		'shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold transition sm:px-3 sm:py-1';
@@ -76,8 +99,8 @@
 </script>
 
 <Seo
-	title="{category.name} jobs in the UK | orbbits job"
-	description="Browse open {category.name} roles across the UK. Compare locations and work arrangements and apply with employers directly."
+	title="{category.name} jobs {COPY.inCountry} | orbbits job"
+	description={COPY.categoryDescription(category.name)}
 	path="/category/{slug}"
 	noindex={!topCompanies(jobs, slug).length}
 />
@@ -100,14 +123,18 @@
 		<p class="mt-2 text-slate-500 dark:text-slate-400 sm:text-lg">{category.blurb}</p>
 	{/if}
 	<p class="mt-1 text-sm text-slate-400">
-		{roleCount}
-		{roleCount === 1 ? 'role' : 'roles'} at {groups.length} top {groups.length === 1
-			? 'company'
-			: 'companies'} where you can work
+		{#if isMu && !roleCount && abroadCount}
+			{abroadCount} remote {abroadCount === 1 ? 'role' : 'roles'}, open to Mauritius
+		{:else}
+			{roleCount}
+			{roleCount === 1 ? 'role' : 'roles'} at {groups.length} top {groups.length === 1
+				? 'company'
+				: 'companies'}{where}
+		{/if}
 	</p>
 </section>
 
-{#if kind === 'industry' && (all.length || elsewhere.length)}
+{#if kind === 'industry' && (hiring.length || elsewhere.length)}
 	<section class="mb-6 sm:mb-8" aria-labelledby="companies-heading">
 		<h2
 			id="companies-heading"
@@ -118,7 +145,7 @@
 		<ul
 			class="no-scrollbar fade-right -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
 		>
-			{#each all as group (group.company.id)}
+			{#each hiring as group (group.company.id)}
 				<li class="shrink-0">
 					<a
 						href="/company/{group.company.id}"
@@ -126,7 +153,7 @@
 					>
 						<Avatar company={group.company} size="sm" />
 						{group.company.name}
-						<span class="font-normal text-slate-400">{group.jobs.length}</span>
+						<span class="font-normal text-slate-400">{group.roles}</span>
 					</a>
 				</li>
 			{/each}
@@ -137,7 +164,7 @@
 						target="_blank"
 						rel="noopener noreferrer"
 						class="flex items-center gap-2 whitespace-nowrap rounded-full border border-dashed border-slate-300 bg-white py-1 pl-1 pr-3 text-sm font-semibold text-slate-800 hover:border-slate-400 hover:no-underline dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-						title="{company.name} lists its UK roles on its own careers site"
+						title="{company.name} lists its {COPY.ownRoles} on its own careers site"
 					>
 						<Avatar {company} size="sm" />
 						{company.name}
@@ -180,7 +207,7 @@
 	{/key}
 </div>
 
-{#if !groups.length && jobs.length}
+{#if !groups.length && !abroad.length && jobs.length}
 	<p class="text-sm text-slate-500 dark:text-slate-400">No roles match these filters.</p>
 {/if}
 
@@ -189,6 +216,19 @@
 		<CompanyBlock {group} position={i + 1} />
 	{/each}
 </div>
+
+{#if abroad.length}
+	<section class="mt-10" aria-labelledby="worldwide-heading">
+		<h2 id="worldwide-heading" class="mb-3 text-lg font-bold text-slate-900 dark:text-white">
+			Remote, open to Mauritius
+		</h2>
+		<div class="grid gap-4">
+			{#each abroad as group, i (group.company.id)}
+				<CompanyBlock {group} position={groups.length + i + 1} />
+			{/each}
+		</div>
+	</section>
+{/if}
 
 {#if offline}
 	<p class="mt-12 text-center text-sm text-slate-500 dark:text-slate-400">
@@ -210,7 +250,7 @@
 				.map((c) => c.name)
 				.join(', ')
 				.replace(/, ([^,]*)$/, ' and $1')} do not publish their roles in a form we can show here. Their
-			UK roles are a tap away.
+			{COPY.ownRoles} are a tap away.
 		</p>
 		<ul class="mt-4 grid gap-3 sm:grid-cols-2">
 			{#each elsewhere as company (company.id)}
@@ -228,7 +268,8 @@
 								>{company.blurb}</span
 							>
 						</span>
-						<span class="shrink-0 text-sm font-semibold text-send-green">UK roles ↗</span>
+						<span class="shrink-0 text-sm font-semibold text-send-green">{COPY.ownRolesLink} ↗</span
+						>
 					</a>
 				</li>
 			{/each}

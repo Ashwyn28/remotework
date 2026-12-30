@@ -20,6 +20,7 @@
 
 <script lang="ts">
 	import { getCategory, stageLabel } from '$lib/board';
+	import { COPY, isMu } from '$lib/region';
 	import type { Company, CompanyGroup } from '$lib/board';
 	import Avatar from '../../components/avatar.svelte';
 	import CompanyBlock from '../../components/companyBlock.svelte';
@@ -29,20 +30,24 @@
 	export let similar: { company: Company; roles: number }[];
 
 	$: ({ company, jobs } = group);
+	// Mauritius: roles in Mauritius first, then remote ones under their own heading
+	$: local = jobs.filter((job) => !job.worldwide);
+	$: remote = jobs.filter((job) => job.worldwide);
 	$: industry = getCategory(company.industry, 'industry');
 	$: facts = [
 		['Stage', stageLabel(company.stage)],
 		['Funding', company.funding],
 		['Founded', company.founded ? String(company.founded) : ''],
 		['Team', company.size],
-		['HQ', company.location]
+		// the Mauritius feed holds the local office, which is often not the headquarters
+		[isMu && !/remote/i.test(company.location) ? 'Office in Mauritius' : 'HQ', company.location]
 	].filter(([, value]) => value);
 	$: website = /^https?:\/\//.test(company.website) ? company.website : '';
 </script>
 
 <Seo
-	title="{company.name} engineering jobs in the UK | orbbits job"
-	description="Browse {jobs.length} open UK roles at {company.name}, see job details and apply through the employer."
+	title="{company.name} engineering jobs {COPY.inCountry} | orbbits job"
+	description={COPY.companyDescription(jobs.length, company.name)}
 	path="/company/{company.id}"
 />
 
@@ -109,7 +114,19 @@
 			<h2 class="mb-3 text-xl font-bold text-slate-900 dark:text-white">
 				{jobs.length} open {jobs.length === 1 ? 'role' : 'roles'}
 			</h2>
-			<CompanyBlock {group} rolesOnly />
+			{#if !remote.length}
+				<CompanyBlock {group} rolesOnly />
+			{:else}
+				{#if local.length}
+					<div class="mb-6">
+						<CompanyBlock group={{ company, jobs: local }} rolesOnly />
+					</div>
+				{/if}
+				<h3 class="mb-3 text-lg font-bold text-slate-900 dark:text-white">
+					Remote, open to Mauritius
+				</h3>
+				<CompanyBlock group={{ company, jobs: remote }} rolesOnly />
+			{/if}
 		</section>
 	</div>
 

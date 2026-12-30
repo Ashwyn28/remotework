@@ -1,7 +1,8 @@
 import { CATEGORIES, getCategory, SENIORITIES, seniorityLabel } from './board';
 import type { Job } from './board';
+import { CURRENCY, LOWEST_PAY, SALARY_PATTERN } from './region';
 
-/** One listing whose employer advertised annual pay, parsed into thousands of pounds. */
+/** One listing whose employer advertised annual pay, parsed into thousands (see region.ts). */
 export interface PaidJob {
 	job: Job;
 	low: number;
@@ -33,7 +34,6 @@ export interface SalaryFilters {
 
 
 
-const salaryPattern = /^£(\d+(?:\.\d+)?)k(?:\s*[–-]\s*£(\d+(?:\.\d+)?)k)?$/i;
 const excludedTitle = /\b(intern(ship)?|apprentice(ship)?|part[- ]time|contract(or)?)\b/i;
 
 /**
@@ -56,7 +56,7 @@ export const MIN_ROLES = 3;
 const CONFIDENT_ROLES = 10;
 const CONFIDENT_EMPLOYERS = 4;
 
-export const formatSalary = (amount: number) => `£${Math.round(amount).toLocaleString('en-GB')}k`;
+export const formatSalary = (amount: number) => `${CURRENCY}${Math.round(amount).toLocaleString('en-GB')}k`;
 
 export function formatSalaryRange(low: number, high: number) {
 	const minimum = formatSalary(low);
@@ -64,15 +64,18 @@ export function formatSalaryRange(low: number, high: number) {
 	return minimum === maximum ? minimum : `${minimum}–${maximum}`;
 }
 
-/** Full-time roles with employer-advertised pay in a range we can read. */
+/**
+ * Full-time roles with employer-advertised pay in a range we can read. Roles open worldwide are
+ * not evidence of what jobs in Mauritius pay.
+ */
 export function paidJobs(jobs: Job[]): PaidJob[] {
 	return jobs.flatMap((job) => {
-		if (!job.salaryAdvertised || excludedTitle.test(job.title)) return [];
-		const match = salaryPattern.exec(job.salary.trim());
+		if (!job.salaryAdvertised || job.worldwide || excludedTitle.test(job.title)) return [];
+		const match = SALARY_PATTERN.exec(job.salary.trim());
 		if (!match) return [];
 		const low = Number(match[1]);
 		const high = Number(match[2] ?? match[1]);
-		if (low < 15 || high > 500 || low > high) return [];
+		if (low < LOWEST_PAY || high > 500 || low > high) return [];
 		return [{ job, low, high, mid: (low + high) / 2 }];
 	});
 }
@@ -186,7 +189,7 @@ export const bandOf = (mid: number) =>
 	Math.min(Math.floor(mid / BAND_SIZE) * BAND_SIZE, BAND_CAP);
 
 /**
- * Split roles into £20k bands. `extent` fixes the bands shown (pass every role in view)
+ * Split roles into 20k bands. `extent` fixes the bands shown (pass every role in view)
  * so the axis stays still when switching level.
  */
 export function salaryBands(rows: PaidJob[], extent: PaidJob[] = rows): SalaryBand[] {

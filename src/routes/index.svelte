@@ -26,8 +26,10 @@
 		SENIORITIES,
 		STAGES,
 		topJobs,
+		wanted,
 		WORK_MODES
 	} from '$lib/board';
+	import { COPY, CURRENCY, isMu, PER_PERIOD } from '$lib/region';
 	import type { Company, Filters, Job, Stage, WorkMode } from '$lib/board';
 	import { preferences, tracked } from '$lib/personal';
 	import { lengthBucket, track } from '$lib/analytics';
@@ -70,9 +72,13 @@
 		.filter(({ score }) => score >= MATCH_THRESHOLD);
 
 	$: q = query.trim().toLowerCase();
-	$: visible = applyFilters(
-		scored.map((s) => s.job),
-		filters
+	$: visible = wanted(
+		applyFilters(
+			scored.map((s) => s.job),
+			filters
+		),
+		$preferences.places,
+		filters.modes
 	);
 	$: visibleIds = new Set(visible.map((j) => j.id));
 	$: candidates = scored
@@ -112,14 +118,22 @@
 	$: matching = tab ? candidates.filter(({ job }) => job.industry === tab) : candidates;
 	$: fresh = matching.filter(({ job }) => job.addedInLatestBatch);
 	// best match: roles new to the board since the last sync lead; newest: posting date alone
-	$: feed =
+	$: ordered =
 		sort === 'match' && fresh.length
 			? [...fresh, ...matching.filter(({ job }) => !job.addedInLatestBatch)]
 			: matching;
+	// Mauritius: once remote work is asked for, remote roles follow those in Mauritius
+	$: abroad = ordered.filter(({ job }) => job.worldwide);
+	$: atHome = ordered.length - abroad.length;
+	$: feed = abroad.length ? [...ordered.filter(({ job }) => !job.worldwide), ...abroad] : ordered;
 	// chosen industries' companies that list roles only on their own sites (Google, Meta…)
-	$: elsewhere = myIndustries
-		.filter((c) => !tab || tab === c.slug)
-		.flatMap((c) => linkOnlyCompanies(companies, c.slug));
+	// In Mauritius few employers publish roles, so visitors who have not chosen see them all
+	$: elsewhere =
+		isMu && !personalised && !tab
+			? companies.filter((c) => c.careersUrl).sort((a, b) => a.rank - b.rank)
+			: myIndustries
+					.filter((c) => !tab || tab === c.slug)
+					.flatMap((c) => linkOnlyCompanies(companies, c.slug));
 
 	// the filters panel edits these; filters follows them
 	let modes: string[] = [];
@@ -189,20 +203,26 @@
 	$: query, filters, sort, hideApplied, tab, (shown = PAGE);
 
 	$: companyCount = new Set(feed.map(({ job }) => job.company.id)).size;
+	// what the count counts; one string, so the UK line is laid out as before
+	$: rolesWhere = !isMu
+		? ' roles · '
+		: abroad.length
+		? ` roles (${atHome.toLocaleString()} in Mauritius, ${abroad.length.toLocaleString()} remote, open to Mauritius) · `
+		: ' roles in Mauritius · ';
 	$: newThisWeek = feed.filter(({ job }) => job.postedDays !== null && job.postedDays <= 7).length;
 	$: answers = [
 		...$preferences.places.map((p) => label(PLACES, p)),
 		...$preferences.workTypes.map(categoryName),
 		...$preferences.seniorities.map((s) => label(SENIORITIES, s)),
 		...$preferences.stages.map((s) => label(STAGES, s)),
-		...($preferences.minSalary ? [`£${$preferences.minSalary}k+`] : [])
+		...($preferences.minSalary ? [`${CURRENCY}${$preferences.minSalary}k+${PER_PERIOD}`] : [])
 	];
 	$: reachableCount = inPlaces(topJobs(jobs), $preferences.places).length;
 </script>
 
 <Seo
-	title="Latest UK engineering jobs | orbbits job"
-	description="Browse software engineering and data jobs across the UK, including remote and hybrid roles. Listings are refreshed daily."
+	title={COPY.homeTitle}
+	description={COPY.homeDescription}
 	path="/"
 />
 
@@ -211,7 +231,7 @@
 		{personalised ? 'Your roles' : 'Latest engineering roles'}
 	</h1>
 	<p class="mt-1 text-sm text-slate-500 dark:text-slate-400 sm:text-base">
-		{feed.length.toLocaleString()} roles · {companyCount} companies{#if newThisWeek} · {newThisWeek} new this week{/if}
+		{feed.length.toLocaleString()}{rolesWhere}{companyCount} companies{#if newThisWeek} · {newThisWeek} new this week{/if}
 	</p>
 	{#if !personalised}
 		<div class="mt-4 flex gap-3">
@@ -394,7 +414,15 @@
 	<ol class="grid gap-3">
 		{#each feed.slice(0, shown) as { job, score }, i (job.id)}
 			<li>
-				{#if fresh.length && i === 0}
+				{#if abroad.length}
+					{#if i === 0 && atHome}
+						<h2 class="mb-3 text-lg font-semibold text-slate-900 dark:text-slate-100">In Mauritius</h2>
+					{:else if i === atHome}
+						<h2 class="mb-3 text-lg font-semibold text-slate-900 dark:text-slate-100" class:mt-5={i > 0}>
+							Remote, open to Mauritius
+						</h2>
+					{/if}
+				{:else if fresh.length && i === 0}
 					<h2 class="mb-3 text-lg font-semibold text-slate-900 dark:text-slate-100">Latest</h2>
 				{:else if fresh.length && i === fresh.length}
 					<h2 class="mb-3 mt-5 text-lg font-semibold text-slate-900 dark:text-slate-100">Earlier roles</h2>
@@ -433,7 +461,7 @@
 						class="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-3 text-sm font-semibold text-slate-800 hover:border-slate-400 hover:no-underline dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
 					>
 						<Avatar {company} size="sm" />
-						{company.name} UK roles
+						{company.name} {COPY.ownRoles}
 						<span class="font-normal text-slate-400" aria-hidden="true">↗</span>
 					</a>
 				</li>

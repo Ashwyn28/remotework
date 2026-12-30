@@ -1,11 +1,13 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { account, signInConfig, signInWithGoogle } from '$lib/account';
+	import { account, signInConfig, signInWithGoogle, signInWithTestAccount } from '$lib/account';
 
 	let button: HTMLDivElement;
 	let error = '';
 	let busy = false;
+	/** the local dev server says it accepts a test account */
+	let testSignIn = false;
 
 	// minimal shape of Google Identity Services, loaded from Google at runtime
 	interface GoogleId {
@@ -32,11 +34,11 @@
 			document.head.appendChild(script);
 		});
 
-	const onCredential = async ({ credential }: { credential: string }) => {
+	const signIn = async (action: () => Promise<void>) => {
 		busy = true;
 		error = '';
 		try {
-			await signInWithGoogle(credential);
+			await action();
 			await goto('/');
 		} catch (e) {
 			error = e instanceof Error ? e.message : 'Sign-in failed. Please try again.';
@@ -45,9 +47,15 @@
 		}
 	};
 
+	const onCredential = ({ credential }: { credential: string }) =>
+		signIn(() => signInWithGoogle(credential));
+
 	onMount(async () => {
+		const config = signInConfig();
+		// shown whether or not Google's script loads
+		config.then((c) => (testSignIn = c.test_credentials === true)).catch(() => undefined);
 		try {
-			const [{ google_client_id }, google] = await Promise.all([signInConfig(), loadGoogle()]);
+			const [{ google_client_id }, google] = await Promise.all([config, loadGoogle()]);
 			google.initialize({ client_id: google_client_id, callback: onCredential, ux_mode: 'popup' });
 			google.renderButton(button, {
 				theme: 'outline',
@@ -82,6 +90,17 @@
 			browser comes with you.
 		</p>
 		<div class="mt-8 flex min-h-[44px] justify-center" bind:this={button} aria-busy={busy} />
+		{#if testSignIn}
+			<div class="mt-3">
+				<button
+					type="button"
+					class="btn3d btn3d-secondary"
+					disabled={busy}
+					on:click={() => signIn(signInWithTestAccount)}
+					><span>Sign in with a local test account</span></button
+				>
+			</div>
+		{/if}
 		{#if busy}<p class="mt-3 text-sm text-slate-500" role="status">Signing you in…</p>{/if}
 		{#if error}<p class="mt-4 text-sm font-semibold text-rose-600" role="alert">{error}</p>{/if}
 		<p class="mt-10 text-xs text-slate-400">

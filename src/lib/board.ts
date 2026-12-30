@@ -1,5 +1,9 @@
 import { browser, dev } from '$app/env';
 import { SITE_ORIGIN } from './seo';
+import { fold, isMu, PER_PERIOD, PLACE_RULES } from './region';
+import type { Place } from './region';
+
+export type { Place };
 
 export type CategoryKind = 'industry' | 'work';
 
@@ -38,7 +42,14 @@ export interface Company {
 	careersUrl: string;
 }
 
-export type Stage = 'seed' | 'series-a' | 'series-b' | 'series-c-plus' | 'bootstrapped' | 'public';
+export type Stage =
+	| 'seed'
+	| 'series-a'
+	| 'series-b'
+	| 'series-c-plus'
+	| 'bootstrapped'
+	| 'public'
+	| 'private';
 
 export const STAGES: { value: Stage; label: string }[] = [
 	{ value: 'seed', label: 'Seed' },
@@ -46,7 +57,8 @@ export const STAGES: { value: Stage; label: string }[] = [
 	{ value: 'series-b', label: 'Series B' },
 	{ value: 'series-c-plus', label: 'Series C+' },
 	{ value: 'bootstrapped', label: 'Bootstrapped' },
-	{ value: 'public', label: 'Public' }
+	{ value: 'public', label: 'Public' },
+	...(isMu ? [{ value: 'private' as const, label: 'Private company' }] : [])
 ];
 
 export const stageLabel = (stage: string): string =>
@@ -81,28 +93,30 @@ const SENIORITY_SHORT: Record<Seniority, string> = {
 /** Short label for cards: "Staff+" rather than "Staff, principal or lead". */
 export const seniorityLabel = (value: string): string => SENIORITY_SHORT[value as Seniority] ?? '';
 
-export type Place = 'london' | 'uk' | 'remote';
-
-export const PLACES: { value: Place; label: string }[] = [
-	{ value: 'london', label: 'In London' },
-	{ value: 'uk', label: 'Elsewhere in the UK' },
-	{ value: 'remote', label: 'Remote from the UK' }
-];
-
-const UK_ELSEWHERE =
-	/\b(manchester|edinburgh|glasgow|bristol|cambridge|oxford|leeds|cardiff|belfast|birmingham|newcastle|brighton|reading|sheffield|nottingham|liverpool|scotland|wales|northern ireland)\b/i;
+export const PLACES: { value: Place; label: string }[] = PLACE_RULES.map(({ value, label }) => ({
+	value,
+	label
+}));
 
 /** Where someone could do this job from. A role can be in several. */
 export function jobPlaces(job: Job): Set<Place> {
 	const places = new Set<Place>();
-	const where = job.region;
-	if (/\blondon\b/i.test(where)) places.add('london');
-	if (UK_ELSEWHERE.test(where)) places.add('uk');
+	// a remote role open worldwide is not in any town
+	if (job.worldwide) return places.add('remote');
+	const where = fold(job.region);
+	for (const { value, match } of PLACE_RULES) if (match?.test(where)) places.add(value);
 	if (job.mode === 'remote' || /\bremote\b/i.test(where)) places.add('remote');
-	// "United Kingdom" with no city: assume an office somewhere in the UK
-	if (!places.size) places.add('uk');
+	// no town named: in the UK assume an office somewhere in the UK; in Mauritius say so
+	if (!places.size) places.add(isMu ? 'elsewhere' : 'uk');
 	return places;
 }
+
+/**
+ * Mauritius: remote roles open worldwide stay out of lists until remote work is asked for, so
+ * roles in Mauritius are the board. Every UK role passes.
+ */
+export const wanted = (jobs: Job[], places: Place[], modes: WorkMode[] = []): Job[] =>
+	places.includes('remote') || modes.includes('remote') ? jobs : jobs.filter((j) => !j.worldwide);
 
 export interface Job {
 	addedInLatestBatch: boolean;
@@ -119,6 +133,8 @@ export interface Job {
 	/** The feed explicitly identified the salary as employer-advertised. */
 	salaryAdvertised?: boolean;
 	region: string;
+	/** Mauritius only: a remote role open worldwide, not one based in Mauritius */
+	worldwide: boolean;
 	arrangement: string;
 	mode: WorkMode | null;
 	description: string;
@@ -148,7 +164,7 @@ export interface CategorySummary {
 
 const UNRANKED = 9999;
 
-export const CATEGORIES: Category[] = [
+const UK_CATEGORIES: Category[] = [
 	{
 		slug: 'magnificent-7',
 		name: 'Magnificent 7',
@@ -279,6 +295,35 @@ export const CATEGORIES: Category[] = [
 	}
 ];
 
+const shared = (slug: string, changes: Partial<Category> = {}): Category => ({
+	...(UK_CATEGORIES.find((c) => c.slug === slug) as Category),
+	...changes
+});
+
+/** The industries the Mauritius feed may use, then the two kinds of work its feed lists. */
+const muCategories = (): Category[] => [
+	shared('robotics-and-deep-tech', {
+		slug: 'it-services',
+		name: 'IT services',
+		blurb: 'Outsourcing, consultancies and systems integrators.'
+	}),
+	shared('fintech', { name: 'Banking and fintech' }),
+	shared('software-and-infrastructure'),
+	shared('defence-and-security', {
+		slug: 'telecoms',
+		name: 'Telecoms',
+		blurb: 'Networks, mobile and internet providers.'
+	}),
+	shared('ai', { blurb: 'Companies building with AI.' }),
+	shared('consumer'),
+	shared('health-and-life-sciences'),
+	shared('climate-and-energy'),
+	shared('engineering'),
+	shared('data')
+];
+
+export const CATEGORIES: Category[] = isMu ? muCategories() : UK_CATEGORIES;
+
 const FALLBACK_STYLE = {
 	dot: 'bg-slate-400',
 	chip: 'bg-slate-200 text-slate-800 dark:bg-slate-500/30 dark:text-slate-200'
@@ -388,6 +433,7 @@ function fromApi(l: any, c: any, addedInLatestBatch: boolean): Job {
 		salaryEstimated: Boolean(l.salary_estimated),
 		salaryAdvertised: l.salary_estimated === false,
 		region: l.region ?? '',
+		worldwide: isMu && l.open_to === 'remote',
 		arrangement: l.arrangement ?? '',
 		mode: modeOf(l.arrangement ?? ''),
 		description: l.description ?? '',
@@ -409,7 +455,8 @@ export const BOARD_URL = '/data/board.json';
 
 export async function fetchBoardAsset(path: string, fetcher: typeof fetch) {
 	if (browser) return fetcher(path);
-	const origin = process.env.BOARD_ORIGIN || (dev ? 'http://127.0.0.1:8787' : SITE_ORIGIN);
+	const local = process.env.LOCAL_API || `http://127.0.0.1:${isMu ? 8795 : 8787}`;
+	const origin = process.env.BOARD_ORIGIN || (dev ? local : SITE_ORIGIN);
 	// The client loads the board independently. Keep the full JSON out of the HTML response.
 	const abort = new AbortController();
 	const timeout = setTimeout(() => abort.abort(), 5000);
@@ -432,7 +479,12 @@ export async function loadBoard(
 		if (!res.ok) return { jobs: [], companies: [], offline: true, generatedAt: null };
 		/* eslint-disable-next-line @typescript-eslint/no-explicit-any */
 		const data: any = await res.json();
-		if (!Array.isArray(data.companies) || !Array.isArray(data.listings)) {
+		if (
+			!Array.isArray(data.companies) ||
+			!Array.isArray(data.listings) ||
+			// the Mauritius site must never show the UK board
+			(isMu && data.region !== 'mu')
+		) {
 			return { jobs: [], companies: [], offline: true, generatedAt: null };
 		}
 		/* eslint-disable-next-line @typescript-eslint/no-explicit-any */
@@ -514,8 +566,11 @@ export const EMPTY_PREFERENCES: Preferences = {
 };
 
 /** Salary as text, marking estimates: "£85k – £110k (estimated)". */
-export const salaryLabel = (job: Pick<Job, 'salary' | 'salaryEstimated'>): string =>
-	job.salary && job.salaryEstimated ? `${job.salary} (estimated)` : job.salary;
+export const salaryLabel = (job: Pick<Job, 'salary' | 'salaryEstimated'>): string => {
+	if (!job.salary) return job.salary;
+	const pay = `${job.salary}${PER_PERIOD}`;
+	return job.salaryEstimated ? `${pay} (estimated)` : pay;
+};
 
 /** Top of a salary range in thousands: "£85k – £105k" → 105. */
 export const salaryTop = (salary: string): number | null => {

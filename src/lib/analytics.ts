@@ -15,8 +15,12 @@
 import { browser } from '$app/env';
 import type { PostHog } from 'posthog-js';
 import { isTrackingOff } from './noTrack';
+import { isMu } from './region';
 
-const KEY = import.meta.env.VITE_POSTHOG_KEY as string | undefined;
+// The Mauritius edition never reports analytics, and its build does not even carry the key.
+const KEY = (import.meta.env.VITE_REGION === 'mu' ? '' : import.meta.env.VITE_POSTHOG_KEY) as
+	| string
+	| undefined;
 const HOST = 'https://eu.i.posthog.com';
 const CONSENT = 'analytics.consent';
 
@@ -26,7 +30,7 @@ let client: PostHog | null = null;
 let starting: Promise<PostHog | null> | null = null;
 
 export const analyticsEnabled = (): boolean =>
-	browser && Boolean(KEY) && !isTrackingOff(new URL(location.href), localStorage);
+	browser && !isMu && Boolean(KEY) && !isTrackingOff(new URL(location.href), localStorage);
 
 /** The visitor's choice from the banner, kept in this browser. */
 export function consent(): Consent {

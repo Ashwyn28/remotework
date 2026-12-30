@@ -7,8 +7,12 @@
  */
 import { browser } from '$app/env';
 import { writable } from 'svelte/store';
-import { jobPlaces } from './board';
+import { jobPlaces, PLACES, wanted } from './board';
 import type { Job, Place } from './board';
+import { CURRENCY, fold, isMu, REGION, storageKey } from './region';
+import { redact } from './redact';
+
+const PROFILE_KEY = storageKey('agent.profile');
 
 export interface Profile {
 	cvName: string;
@@ -47,7 +51,7 @@ export const EMPTY_PROFILE: Profile = {
 function load(): Profile | null {
 	if (!browser) return null;
 	try {
-		const saved = JSON.parse(localStorage.getItem('agent.profile') ?? 'null');
+		const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) ?? 'null');
 		return saved && typeof saved === 'object' ? { ...EMPTY_PROFILE, ...saved } : null;
 	} catch {
 		return null;
@@ -58,8 +62,8 @@ export const profile = writable<Profile | null>(load());
 if (browser)
 	profile.subscribe((p) => {
 		try {
-			if (p) localStorage.setItem('agent.profile', JSON.stringify(p));
-			else localStorage.removeItem('agent.profile');
+			if (p) localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+			else localStorage.removeItem(PROFILE_KEY);
 		} catch {
 			// storage full or blocked: keep it for this visit only
 		}
@@ -117,8 +121,31 @@ const SKILL_WORDS = [
 const UK_PLACES =
 	/\b(London|Manchester|Edinburgh|Glasgow|Bristol|Cambridge|Oxford|Leeds|Cardiff|Belfast|Birmingham|Brighton|Remote)\b(?:,?\s*(?:UK|United Kingdom|England|Scotland))?/;
 
-const TITLE_WORDS =
-	/\b(engineer|developer|designer|manager|scientist|analyst|lead|director|architect|consultant|marketer|researcher|specialist|executive|founder)\b/i;
+const TITLE_WORDS = isMu
+	? // French titles too; matched with accents removed
+	  /\b(engineer|developer|designer|manager|scientist|analyst|lead|director|architect|consultant|marketer|researcher|specialist|executive|founder|developpeur|ingenieur|stagiaire|analyste|chef de projet)/i
+	: /\b(engineer|developer|designer|manager|scientist|analyst|lead|director|architect|consultant|marketer|researcher|specialist|executive|founder)\b/i;
+
+const MU_TOWNS =
+	/\b(ebene|port[- ]louis|moka|curepipe|quatre[- ]bornes|vacoas|phoenix|rose[- ]hill|beau[- ]bassin|grand[- ]ba(?:ie|y)|pereybere|pamplemousses|mapou|triolet|goodlands|flacq|mahebourg)\b/i;
+
+/** +230 numbers, mobiles (8 digits from 5) and spaced landlines; a UK number elsewhere */
+const PHONE = isMu
+	? /(?:\+230[\s-]?(?:\d[\s-]?){6,7}\d|\b5\d{3}[\s-]?\d{4}|\b[246]\d{2}[\s-]\d{4})\b/
+	: /(?:\+44\s?\(?0?\)?\s?|\b0)(?:\d[\s-]?){9,10}\b/;
+
+/** The town a CV names, else the country, as "Ebene, Mauritius". */
+function locate(text: string, lines: string[]): string {
+	if (!isMu) {
+		const place = UK_PLACES.exec(lines.slice(0, 12).join(' ')) ?? UK_PLACES.exec(text);
+		if (!place) return '';
+		return place[1] === 'Remote' ? 'Remote, UK' : `${place[1]}, UK`;
+	}
+	const top = fold(lines.slice(0, 12).join(' '));
+	const town = MU_TOWNS.exec(top) ?? MU_TOWNS.exec(fold(text));
+	if (town) return `${town[1]}, Mauritius`;
+	return /\bmauritius\b/i.test(top) ? 'Mauritius' : '';
+}
 
 /** Pick out what an application form needs. Rule-based: good on tidy CVs, partial on others. */
 export function extract(text: string): Partial<Profile> {
@@ -127,7 +154,7 @@ export function extract(text: string): Partial<Profile> {
 
 	const email = /[\w.+-]+@[\w-]+\.[\w.-]+/.exec(text);
 	if (email) out.email = email[0];
-	const phone = /(?:\+44\s?\(?0?\)?\s?|\b0)(?:\d[\s-]?){9,10}\b/.exec(text);
+	const phone = PHONE.exec(text);
 	if (phone) out.phone = phone[0].trim();
 	const linkedin = /(?:https?:\/\/)?(?:[a-z]{2,3}\.)?linkedin\.com\/in\/[\w-]+\/?/i.exec(text);
 	if (linkedin) out.linkedin = withScheme(linkedin[0]);
@@ -135,13 +162,15 @@ export function extract(text: string): Partial<Profile> {
 	if (github) out.github = withScheme(github[0]);
 
 	// the name is usually the first short line made only of words
-	const nameLine = lines.slice(0, 5).find((l) => /^[A-Z][a-zA-Z'’-]+(?:\s+[A-Z][a-zA-Z'’-]+){1,3}$/.test(l));
+	const nameLine = lines
+		.slice(0, 5)
+		.find((l) => /^[A-Z][a-zA-Z'’-]+(?:\s+[A-Z][a-zA-Z'’-]+){1,3}$/.test(isMu ? fold(l) : l));
 	if (nameLine) out.name = nameLine;
 
-	const place = UK_PLACES.exec(lines.slice(0, 12).join(' ')) ?? UK_PLACES.exec(text);
-	if (place) out.location = place[1] === 'Remote' ? 'Remote, UK' : `${place[1]}, UK`;
+	const location = locate(text, lines);
+	if (location) out.location = location;
 
-	const headline = lines.slice(1, 15).find((l) => TITLE_WORDS.test(l) && l.length < 80 && !/@/.test(l));
+	const headline = lines.slice(1, 15).find((l) => TITLE_WORDS.test(isMu ? fold(l) : l) && l.length < 80 && !/@/.test(l));
 	if (headline) out.headline = headline.replace(/\s*[|•·–-]\s*$/, '');
 
 	// years of experience: span of the years in work dates, leaving out education
@@ -202,27 +231,51 @@ const fieldQuestion = (
 	show: (p) => p[key] || p.answers[key] || '—'
 });
 
+const RIGHT_TO_WORK = isMu ? 'Right to work in Mauritius' : 'Right to work in the UK';
+const PERMIT = isMu ? 'Needs a work or occupation permit' : 'Needs sponsorship';
+
+const SALARY_LABEL = isMu ? 'Monthly salary expectation' : 'Salary expectation';
+
+/** A stated salary in thousands: "£95k", "Rs 80,000", "80k", "80". */
+function salaryFigure(reply: string): string | null {
+	const m = isMu
+		? /(?:^|[^£$€\d,.])(\d{2,3})(?:[,\s]?000(?!\d)|\s?k\b)/i.exec(reply) ??
+		  /^(?:rs\.?|mur)?\s?(\d{2,3})$/i.exec(reply.trim())
+		: /£?\s?(\d{2,3})(?:[,.]?000|\s?k)\b/i.exec(reply) ?? /^£?\s?(\d{2,3})$/.exec(reply.trim());
+	return m ? `${CURRENCY}${m[1]}k` : null;
+}
+
 export const QUESTIONS: Question[] = [
 	fieldQuestion('name', 'I couldn’t find your name on the CV. What should applications use?', 'Name', /^[^\d@]{2,60}$/),
 	fieldQuestion('email', 'What email should employers reply to?', 'Email', /^[\w.+-]+@[\w-]+\.[\w.-]+$/),
-	fieldQuestion('phone', 'And a phone number? Say “skip” to leave it off.', 'Phone', /^\+?[\d\s()-]{9,18}$/),
+	fieldQuestion(
+		'phone',
+		'And a phone number? Say “skip” to leave it off.',
+		'Phone',
+		// Mauritian numbers have 7 or 8 digits
+		isMu ? /^\+?[\d\s()-]{7,18}$/ : /^\+?[\d\s()-]{9,18}$/
+	),
 	fieldQuestion('location', 'Where are you based?', 'Location', /^[^@]{2,60}$/),
 	{
 		key: 'rightToWork',
-		ask: 'Do you have the right to work in the UK?',
+		ask: isMu
+			? 'Do you have the right to work in Mauritius?'
+			: 'Do you have the right to work in the UK?',
 		choices: ['Yes', 'No'],
 		parse: yesNo,
 		known: (p) => 'rightToWork' in p.answers,
-		label: 'Right to work in the UK',
+		label: RIGHT_TO_WORK,
 		show: (p) => p.answers.rightToWork || '—'
 	},
 	{
 		key: 'sponsorship',
-		ask: 'Will you need visa sponsorship, now or in the future?',
+		ask: isMu
+			? 'Will you need a work or occupation permit, now or in the future?'
+			: 'Will you need visa sponsorship, now or in the future?',
 		choices: ['No', 'Yes'],
 		parse: yesNo,
 		known: (p) => 'sponsorship' in p.answers,
-		label: 'Needs sponsorship',
+		label: PERMIT,
 		show: (p) => p.answers.sponsorship || '—'
 	},
 	{
@@ -244,15 +297,19 @@ export const QUESTIONS: Question[] = [
 	},
 	{
 		key: 'salary',
-		ask: 'What salary are you looking for? A base figure like “£95k” is fine.',
-		choices: ['£60k', '£80k', '£100k', '£130k', 'Prefer not to say'],
+		ask: isMu
+			? 'What monthly salary are you looking for? A base figure like “Rs 80k” is fine.'
+			: 'What salary are you looking for? A base figure like “£95k” is fine.',
+		choices: [
+			...(isMu ? [40, 60, 80, 120] : [60, 80, 100, 130]).map((k) => `${CURRENCY}${k}k`),
+			'Prefer not to say'
+		],
 		parse: (r) => {
 			if (/prefer not|rather not|open|flexible|negotiable/i.test(r)) return 'Open to discussion';
-			const m = /£?\s?(\d{2,3})(?:[,.]?000|\s?k)\b/i.exec(r) ?? /^£?\s?(\d{2,3})$/.exec(r.trim());
-			return m ? `£${m[1]}k` : null;
+			return salaryFigure(r);
 		},
 		known: (p) => 'salary' in p.answers,
-		label: 'Salary expectation',
+		label: SALARY_LABEL,
 		show: (p) => p.answers.salary || '—'
 	},
 	{
@@ -381,10 +438,10 @@ export function fillApplication(job: Job, p: Profile): Application {
 		cv('CV', p.cvName),
 		cv('LinkedIn', p.linkedin),
 		p.answers.portfolio ? you('Website', p.answers.portfolio) : cv('Website', p.portfolio || p.github),
-		you('Right to work in the UK', p.answers.rightToWork ?? ''),
-		you('Requires sponsorship', p.answers.sponsorship ?? ''),
+		you(RIGHT_TO_WORK, p.answers.rightToWork ?? ''),
+		you(isMu ? PERMIT : 'Requires sponsorship', p.answers.sponsorship ?? ''),
 		you('Notice period', p.answers.notice ?? ''),
-		you('Salary expectation', p.answers.salary ?? ''),
+		you(SALARY_LABEL, p.answers.salary ?? ''),
 		you('Work set-up', p.answers.setup ?? ''),
 		{ label: 'How did you hear about us?', value: 'orbbits job board', source: 'drafted' as const }
 	].filter((f) => f.value);
@@ -403,18 +460,16 @@ export function cvForModel(p: Profile): string {
 	let text = p.cvText;
 	for (const value of [p.name, p.email, p.phone, p.linkedin, p.github, p.portfolio])
 		if (value) text = text.split(value).join(' ');
-	return text
-		.replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]')
-		// phone numbers have 10 or more digits; date ranges like "2017 - 2021" have 8
-		.replace(/\+?\d[\d\s().-]{8,}\d/g, (m) => (m.replace(/\D/g, '').length >= 10 ? '[phone]' : m))
-		.replace(/(?:https?:\/\/)?(?:www\.)?[\w-]+\.(?:com|io|dev|me|co\.uk|org|net|app)\/?\S*/gi, '[link]')
-		.replace(/[ \t]+/g, ' ')
-		.trim()
-		.slice(0, 6000);
+	return redact(text, REGION);
 }
 
 const WORK_FROM_TITLE: [RegExp, string][] = [
-	[/\b(engineer|developer|programmer|sre|devops|architect)\b/i, 'engineering'],
+	[
+		isMu
+			? /\b(engineer|developer|programmer|sre|devops|architect|developpeur|ingenieur)/i
+			: /\b(engineer|developer|programmer|sre|devops|architect)\b/i,
+		'engineering'
+	],
 	[/\b(designer|ux|ui)\b/i, 'design'],
 	[/\b(product manager|product owner|head of product|product lead)\b/i, 'product'],
 	[/\b(data|analyst|scientist|machine learning|ml)\b/i, 'data'],
@@ -425,7 +480,7 @@ const WORK_FROM_TITLE: [RegExp, string][] = [
 
 /** The kind of work a CV points to, from its headline. */
 export const workTypeFor = (p: Profile): string | null =>
-	WORK_FROM_TITLE.find(([re]) => re.test(p.headline))?.[1] ?? null;
+	WORK_FROM_TITLE.find(([re]) => re.test(fold(p.headline)))?.[1] ?? null;
 
 /** Seniority implied by years of experience, with the neighbouring levels that are worth a look. */
 function senioritiesFor(p: Profile): { best: string[]; near: string[] } {
@@ -443,6 +498,12 @@ function senioritiesFor(p: Profile): { best: string[]; near: string[] } {
 export function placesFor(p: Profile): Place[] {
 	const setup = (p.answers.setup ?? '').toLowerCase();
 	if (/remote only/.test(setup)) return ['remote'];
+	if (isMu) {
+		// the island is commutable enough to offer every town; worldwide remote only if wanted
+		const towns = PLACES.map((x) => x.value).filter((v) => v !== 'remote');
+		const remote = /remote/.test(setup) || /remote/i.test(p.location);
+		return remote ? [...towns, 'remote'] : towns;
+	}
 	const places: Place[] = [];
 	if (/london/i.test(p.location)) places.push('london');
 	else if (p.location && !/remote/i.test(p.location)) places.push('uk');
@@ -479,7 +540,7 @@ export function cvCandidates(
 	const skillRes = p.skills.map((s) => [s, new RegExp(`(^|[^\\w+#])${s.replace(/[.+#]/g, '\\$&')}(?![\\w+#])`, 'i')] as const);
 
 	const scored: Candidate[] = [];
-	for (const job of jobs) {
+	for (const job of wanted(jobs, places)) {
 		if (!job.company.top || opts.exclude?.has(job.id)) continue;
 		if (opts.industries?.length && !opts.industries.includes(job.industry)) continue;
 		if (places.length && !places.some((pl) => jobPlaces(job).has(pl))) continue;
@@ -506,5 +567,12 @@ export function cvCandidates(
 		if (job.postedDays !== null && job.postedDays <= 14) score += 1;
 		scored.push({ job, score, signals });
 	}
-	return scored.sort((a, b) => b.score - a.score || a.job.company.rank - b.job.company.rank).slice(0, opts.limit ?? 40);
+	return scored
+		.sort(
+			(a, b) =>
+				Number(a.job.worldwide) - Number(b.job.worldwide) ||
+				b.score - a.score ||
+				a.job.company.rank - b.job.company.rank
+		)
+		.slice(0, opts.limit ?? 40);
 }
