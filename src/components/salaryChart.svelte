@@ -40,7 +40,7 @@
 	const isSelected = (band: SalaryBand) => selected === String(band.from);
 	const colour = (band: SalaryBand) =>
 		rgba(theme().series, selected !== '' && !isSelected(band) ? 0.25 : 1);
-	const tick = (band: SalaryBand) => (band.to === Infinity ? band.label : `£${band.from}k`);
+	const tick = (band: SalaryBand) => (band.to === Infinity ? band.label : formatSalary(band.from));
 
 	// ---- tooltip, drawn in HTML like PostHog's insight tooltip ----
 	let tip: {

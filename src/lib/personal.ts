@@ -6,6 +6,7 @@ import { browser } from '$app/env';
 import { writable } from 'svelte/store';
 import { CATEGORIES, EMPTY_PREFERENCES } from './board';
 import type { Preferences } from './board';
+import { isMu, storageKey } from './region';
 
 export type Status = 'saved' | 'applied';
 
@@ -42,7 +43,7 @@ function persisted<T>(key: string, initial: T) {
 }
 
 /** job id → tracking state */
-export const tracked = persisted<Record<string, Tracked>>('board.tracked', {});
+export const tracked = persisted<Record<string, Tracked>>(storageKey('board.tracked'), {});
 
 // v3: industries became the first, required question and the industry list changed.
 // Carry earlier answers forward so returning visitors only re-answer what is new.
@@ -53,7 +54,8 @@ const RENAMED_INDUSTRIES: Record<string, string> = {
 };
 
 function carryForward(): void {
-	if (!browser) return;
+	// Mauritius has no earlier answers to carry
+	if (!browser || isMu) return;
 	try {
 		if (localStorage.getItem('board.preferences.v3')) return;
 		const raw = localStorage.getItem('board.preferences.v2');
@@ -74,7 +76,10 @@ function carryForward(): void {
 }
 carryForward();
 
-export const preferences = persisted<Preferences>('board.preferences.v3', EMPTY_PREFERENCES);
+export const preferences = persisted<Preferences>(
+	storageKey('board.preferences.v3'),
+	EMPTY_PREFERENCES
+);
 
 // The board lists engineering roles only. Answers saved earlier may name design, product, sales
 // and so on, which would now hide every role, so keep only the kinds it still lists.

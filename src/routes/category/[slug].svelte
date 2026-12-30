@@ -31,8 +31,10 @@
 		linkOnlyCompanies,
 		NO_FILTERS,
 		presentStages,
-		topCompanies
+		topCompanies,
+		wanted
 	} from '$lib/board';
+	import { isMu } from '$lib/region';
 	import { preferences } from '$lib/personal';
 	import type { CategoryKind, Company, Filters, Job } from '$lib/board';
 	import Avatar from '../../components/avatar.svelte';
@@ -59,14 +61,42 @@
 	$: category = getCategory(slug, kind);
 	$: otherKind = (kind === 'industry' ? 'work' : 'industry') as CategoryKind;
 	// only roles the visitor could do from where they said they can work
-	$: reachable = inPlaces(jobs, $preferences.places);
+	$: reachable = wanted(inPlaces(jobs, $preferences.places), $preferences.places, filters.modes);
 	$: all = topCompanies(reachable, slug);
 	// companies whose roles are only on their own careers site, e.g. Google in the Magnificent 7
 	$: elsewhere = kind === 'industry' ? linkOnlyCompanies(companies, slug) : [];
 	$: inThisCategory = all.flatMap((g) => g.jobs);
 	$: refinements = categorySummaries(inThisCategory, otherKind);
-	$: groups = topCompanies(applyFilters(reachable, filters), ...(refine ? [slug, refine] : [slug]));
+	$: narrowed = applyFilters(reachable, filters);
+	$: slugs = refine ? [slug, refine] : [slug];
+	$: groups = topCompanies(
+		narrowed.filter((j) => !j.worldwide),
+		...slugs
+	);
+	// Mauritius: roles open worldwide follow, under their own heading
+	$: abroad = topCompanies(
+		narrowed.filter((j) => j.worldwide),
+		...slugs
+	);
 	$: roleCount = groups.reduce((n, g) => n + g.jobs.length, 0);
+	$: abroadCount = abroad.reduce((n, g) => n + g.jobs.length, 0);
+	// counted whether or not they are shown, so the line under the title says where they are
+	$: hiddenCount = abroad.length
+		? 0
+		: topCompanies(
+				jobs.filter((j) => j.worldwide),
+				slug
+		  ).reduce((n, g) => n + g.jobs.length, 0);
+
+	$: where = !isMu
+		? ' where you can work'
+		: ` in Mauritius${
+				abroadCount
+					? ` · ${abroadCount} remote worldwide`
+					: hiddenCount
+					? ` · ${hiddenCount} remote worldwide under the Remote filter`
+					: ''
+		  }`;
 
 	const chipBase =
 		'shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold transition sm:px-3 sm:py-1';
@@ -103,7 +133,7 @@
 		{roleCount}
 		{roleCount === 1 ? 'role' : 'roles'} at {groups.length} top {groups.length === 1
 			? 'company'
-			: 'companies'} where you can work
+			: 'companies'}{where}
 	</p>
 </section>
 
@@ -180,7 +210,7 @@
 	{/key}
 </div>
 
-{#if !groups.length && jobs.length}
+{#if !groups.length && !abroad.length && jobs.length}
 	<p class="text-sm text-slate-500 dark:text-slate-400">No roles match these filters.</p>
 {/if}
 
@@ -189,6 +219,19 @@
 		<CompanyBlock {group} position={i + 1} />
 	{/each}
 </div>
+
+{#if abroad.length}
+	<section class="mt-10" aria-labelledby="worldwide-heading">
+		<h2 id="worldwide-heading" class="mb-3 text-lg font-bold text-slate-900 dark:text-white">
+			Remote, worldwide
+		</h2>
+		<div class="grid gap-4">
+			{#each abroad as group (group.company.id)}
+				<CompanyBlock {group} />
+			{/each}
+		</div>
+	</section>
+{/if}
 
 {#if offline}
 	<p class="mt-12 text-center text-sm text-slate-500 dark:text-slate-400">

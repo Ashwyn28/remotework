@@ -16,7 +16,9 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { jobPath } from '$lib/seo';
+	import { CURRENCY, isMu, PER_PERIOD } from '$lib/region';
 	import {
+		BAND_SIZE,
 		bandOf,
 		companiesPaying,
 		dimensionOptions,
@@ -40,6 +42,7 @@
 	export let generatedAt: string | null;
 
 	const companyBatch = 10;
+	const bandIntro = `Roles per ${CURRENCY}${BAND_SIZE}k band of advertised ${isMu ? 'monthly ' : ''}pay · `;
 	const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
 
 	$: filters = readFilters($page.url.searchParams, paid);
@@ -129,7 +132,7 @@
 		<div class="min-w-0">
 			<h2 id="salary-chart-title" class="text-base font-semibold">Salary distribution</h2>
 			<p class="text-xs text-ph-muted dark:text-ph-muted-dark">
-				Roles per £20k band of advertised pay · {viewLabel} · {levelLabel}
+				{bandIntro}{viewLabel} · {levelLabel}
 			</p>
 		</div>
 		<label class="flex items-center gap-2 text-xs font-semibold text-ph-muted dark:text-ph-muted-dark">
@@ -181,7 +184,7 @@
 	<dl class="grid grid-cols-3 divide-x divide-ph-border border-b border-ph-border dark:divide-ph-border-dark dark:border-ph-border-dark">
 		<div class="px-4 py-3">
 			<dt class="text-[11px] font-semibold uppercase tracking-wide text-ph-muted dark:text-ph-muted-dark">
-				Median
+				Median{PER_PERIOD}
 			</dt>
 			<dd class="mt-0.5 text-2xl font-bold tabular-nums sm:text-3xl">
 				{stats ? formatSalary(stats.median) : '—'}
@@ -189,7 +192,7 @@
 		</div>
 		<div class="px-4 py-3">
 			<dt class="text-[11px] font-semibold uppercase tracking-wide text-ph-muted dark:text-ph-muted-dark">
-				Middle half
+				Middle half{PER_PERIOD}
 			</dt>
 			<dd class="mt-0.5 text-lg font-bold tabular-nums sm:text-3xl">
 				{stats ? formatSalaryRange(stats.p25, stats.p75) : '—'}
@@ -273,7 +276,7 @@
 						<th class="px-3 py-2 font-semibold">Company</th>
 						<th class="px-3 py-2 font-semibold">Role</th>
 						{#if !filters.level}<th class="hidden px-3 py-2 font-semibold sm:table-cell">Level</th>{/if}
-						<th class="px-3 py-2 text-right font-semibold">Salary</th>
+						<th class="px-3 py-2 text-right font-semibold">Salary{PER_PERIOD}</th>
 					</tr>
 				</thead>
 				{#each payers.slice(0, shown) as group (group.company.id)}

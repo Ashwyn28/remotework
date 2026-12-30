@@ -36,6 +36,7 @@
 		readCv
 	} from '$lib/profile';
 	import type { Application, Profile, Question } from '$lib/profile';
+	import { storageKey } from '$lib/region';
 	import Avatar from '../../components/avatar.svelte';
 	import JobCard from '../../components/jobCard.svelte';
 	import { lengthBucket, track } from '$lib/analytics';
@@ -132,7 +133,7 @@
 	function loadBrief(): Brief {
 		if (!browser) return EMPTY_BRIEF;
 		try {
-			const saved = JSON.parse(localStorage.getItem('agent.brief') ?? 'null');
+			const saved = JSON.parse(localStorage.getItem(storageKey('agent.brief')) ?? 'null');
 			return saved && typeof saved === 'object' ? { ...EMPTY_BRIEF, ...saved } : EMPTY_BRIEF;
 		} catch {
 			return EMPTY_BRIEF;
@@ -141,14 +142,14 @@
 	function loadWatches() {
 		if (!browser) return [];
 		try {
-			const saved = JSON.parse(localStorage.getItem('agent.watches') ?? '[]');
+			const saved = JSON.parse(localStorage.getItem(storageKey('agent.watches')) ?? '[]');
 			return Array.isArray(saved) ? saved : [];
 		} catch {
 			return [];
 		}
 	}
-	$: if (browser) localStorage.setItem('agent.brief', JSON.stringify(brief));
-	$: if (browser) localStorage.setItem('agent.watches', JSON.stringify(watches));
+	$: if (browser) localStorage.setItem(storageKey('agent.brief'), JSON.stringify(brief));
+	$: if (browser) localStorage.setItem(storageKey('agent.watches'), JSON.stringify(watches));
 
 	$: chips = briefChips(brief, companies);
 	$: saved = jobs.filter((j) => $tracked[j.id]);

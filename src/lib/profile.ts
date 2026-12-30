@@ -9,6 +9,9 @@ import { browser } from '$app/env';
 import { writable } from 'svelte/store';
 import { jobPlaces } from './board';
 import type { Job, Place } from './board';
+import { storageKey } from './region';
+
+const PROFILE_KEY = storageKey('agent.profile');
 
 export interface Profile {
 	cvName: string;
@@ -47,7 +50,7 @@ export const EMPTY_PROFILE: Profile = {
 function load(): Profile | null {
 	if (!browser) return null;
 	try {
-		const saved = JSON.parse(localStorage.getItem('agent.profile') ?? 'null');
+		const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) ?? 'null');
 		return saved && typeof saved === 'object' ? { ...EMPTY_PROFILE, ...saved } : null;
 	} catch {
 		return null;
@@ -58,8 +61,8 @@ export const profile = writable<Profile | null>(load());
 if (browser)
 	profile.subscribe((p) => {
 		try {
-			if (p) localStorage.setItem('agent.profile', JSON.stringify(p));
-			else localStorage.removeItem('agent.profile');
+			if (p) localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+			else localStorage.removeItem(PROFILE_KEY);
 		} catch {
 			// storage full or blocked: keep it for this visit only
 		}

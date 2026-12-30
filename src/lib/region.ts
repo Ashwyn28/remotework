@@ -7,3 +7,78 @@ export type RegionId = 'uk' | 'mu';
 export const REGION: RegionId = import.meta.env.VITE_REGION === 'mu' ? 'mu' : 'uk';
 
 export const isMu = REGION === 'mu';
+
+/** Every place either edition asks about. */
+export type Place =
+	| 'london'
+	| 'uk'
+	| 'ebene'
+	| 'port-louis'
+	| 'moka'
+	| 'plaines-wilhems'
+	| 'north'
+	| 'elsewhere'
+	| 'remote';
+
+interface PlaceRule {
+	value: Place;
+	label: string;
+	/** what names this place in a listing's location, a CV or a message (accents removed) */
+	match?: RegExp;
+}
+
+const UK_PLACES: PlaceRule[] = [
+	{ value: 'london', label: 'In London', match: /\blondon\b/i },
+	{
+		value: 'uk',
+		label: 'Elsewhere in the UK',
+		match:
+			/\b(manchester|edinburgh|glasgow|bristol|cambridge|oxford|leeds|cardiff|belfast|birmingham|newcastle|brighton|reading|sheffield|nottingham|liverpool|scotland|wales|northern ireland)\b/i
+	},
+	{ value: 'remote', label: 'Remote from the UK' }
+];
+
+const MU_PLACES: PlaceRule[] = [
+	{ value: 'ebene', label: 'Ebene', match: /\bebene\b/i },
+	{ value: 'port-louis', label: 'Port Louis', match: /\bport[- ]louis\b/i },
+	{ value: 'moka', label: 'Moka', match: /\bmoka\b/i },
+	{
+		value: 'plaines-wilhems',
+		label: 'Curepipe, Quatre Bornes or Vacoas',
+		match:
+			/\b(curepipe|quatre[- ]bornes|vacoas|phoenix|rose[- ]hill|beau[- ]bassin|plaines?[- ]wilhems)\b/i
+	},
+	{
+		value: 'north',
+		label: 'Grand Baie and the north',
+		match:
+			/\b(grand[- ]ba(?:ie|y)|pereybere|pamplemousses|mapou|triolet|goodlands|riviere du rempart|north of mauritius)\b/i
+	},
+	{ value: 'elsewhere', label: 'Elsewhere or town not stated' },
+	// covers remote work for a Mauritian employer and remote roles open worldwide
+	{ value: 'remote', label: 'Remote' }
+];
+
+export const PLACE_RULES: PlaceRule[] = isMu ? MU_PLACES : UK_PLACES;
+
+/** Text with accents removed, so "Ébène" reads as "Ebene". Keeps every character's position. */
+export const fold = (text: string): string =>
+	text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+/** Browser-storage key. The editions share an address in development, so each keeps its own. */
+export const storageKey = (key: string): string => (isMu ? `mu.${key}` : key);
+
+/**
+ * Pay. Amounts are thousands: pounds a year in the UK, rupees a month in Mauritius (where
+ * monthly pay is the custom, so every figure shown says "a month").
+ */
+export const CURRENCY = isMu ? 'Rs ' : '£';
+export const PER_PERIOD = isMu ? ' a month' : '';
+/** a listing's pay: "£85k – £110k" or "Rs 60k – Rs 90k" */
+export const SALARY_PATTERN = isMu
+	? /^Rs (\d+(?:\.\d+)?)k(?:\s*[–-]\s*Rs (\d+(?:\.\d+)?)k)?$/i
+	: /^£(\d+(?:\.\d+)?)k(?:\s*[–-]\s*£(\d+(?:\.\d+)?)k)?$/i;
+/** pay below this is more likely a misread than a full-time salary */
+export const LOWEST_PAY = isMu ? 10 : 15;
+/** the minimum-salary choices in the questions; 0 means any */
+export const SALARY_FLOORS = isMu ? [0, 40, 60, 80, 100, 150] : [0, 50, 70, 90, 110, 130];

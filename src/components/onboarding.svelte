@@ -5,6 +5,7 @@
 	import type { Place, Preferences, Seniority, Stage } from '$lib/board';
 	import { preferences } from '$lib/personal';
 	import { account } from '$lib/account';
+	import { CURRENCY, isMu, SALARY_FLOORS } from '$lib/region';
 	import ChipGroup from './chipGroup.svelte';
 
 	/** show a Cancel link, for people changing answers they already gave */
@@ -18,9 +19,10 @@
 		{ value: 'engineering', label: 'Software, infrastructure and hardware' },
 		{ value: 'data', label: 'Data, ML and research' }
 	];
-	const SALARIES = [0, 50, 70, 90, 110, 130];
-	// every curated company is either a late-stage private company or a public one
+	// every curated UK company is either a late-stage private company or a public one;
+	// many Mauritian employers are private companies that took no venture rounds
 	const COMPANY_KINDS = [
+		...(isMu ? [{ value: 'private', label: 'Private company' }] : []),
 		{ value: 'series-c-plus', label: 'Late-stage startup (Series C+)' },
 		{ value: 'public', label: 'Public company' }
 	];
@@ -58,7 +60,7 @@
 		},
 		{
 			key: 'minSalary',
-			title: 'What is your salary floor?',
+			title: isMu ? 'What is your monthly salary floor?' : 'What is your salary floor?',
 			hint: 'Optional. Roles without published pay still show.',
 			required: false
 		}
@@ -183,7 +185,7 @@
 			<ChipGroup options={COMPANY_KINDS} bind:selected={stages} label="Kind of company" />
 		{:else}
 			<div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Minimum salary">
-				{#each SALARIES as amount}
+				{#each SALARY_FLOORS as amount}
 					<button
 						type="button"
 						role="radio"
@@ -191,7 +193,7 @@
 						class="rounded-full px-3 py-1 text-sm font-semibold transition {minSalary === amount
 							? 'bg-dark-beach-black text-white dark:bg-white dark:text-slate-900'
 							: 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600'}"
-						on:click={() => (minSalary = amount)}>{amount ? `£${amount}k+` : 'Any'}</button
+						on:click={() => (minSalary = amount)}>{amount ? `${CURRENCY}${amount}k+` : 'Any'}</button
 					>
 				{/each}
 			</div>
