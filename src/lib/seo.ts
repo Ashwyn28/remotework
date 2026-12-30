@@ -1,6 +1,7 @@
 import type { Job } from './board';
+import { COUNTRY, COUNTRY_LOCATION, SITE_ORIGIN } from './region';
 
-export const SITE_ORIGIN = 'https://jobs.orbbits.io';
+export { SITE_ORIGIN };
 export const absoluteUrl = (path: string) => new URL(path, SITE_ORIGIN).href;
 export const jobPath = (id: string) => `/jobs/${encodeURIComponent(id)}`;
 export const isJobId = (id: string) => /^[a-f0-9]{16}$/.test(id);
@@ -12,8 +13,6 @@ export const escapeMarkup = (text: string) =>
 	text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 		.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-const ukLocation = /\b(?:UK|United Kingdom|Great Britain|England|Scotland|Wales|Northern Ireland|London|Manchester|Edinburgh|Glasgow|Bristol|Cambridge|Oxford|Leeds|Cardiff|Belfast|Birmingham|Newcastle|Brighton|Reading|Sheffield|Nottingham|Liverpool)\b/i;
-
 export function jobPosting(job: Job, fullDescription: string, generatedAt: string | null) {
 	const now = Date.now();
 	const feedTime = Date.parse(generatedAt || '');
@@ -23,18 +22,19 @@ export function jobPosting(job: Job, fullDescription: string, generatedAt: strin
 		!Number.isFinite(Date.parse(job.postedAt)) || Date.parse(job.postedAt) > now ||
 		!generatedAt || job.verifiedAt !== generatedAt.slice(0, 10) ||
 		!Number.isFinite(feedTime) || now - feedTime > 36 * 60 * 60 * 1000 ||
-		!ukLocation.test(job.region)
+		// a role open worldwide is not a job in this country
+		job.worldwide || !COUNTRY_LOCATION.test(job.region)
 	) return null;
 
 	const location = job.mode === 'remote'
 		? {
 			jobLocationType: 'TELECOMMUTE',
-			applicantLocationRequirements: { '@type': 'Country', name: 'United Kingdom' }
+			applicantLocationRequirements: { '@type': 'Country', name: COUNTRY.name }
 		}
 		: {
 			jobLocation: {
 				'@type': 'Place',
-				address: { '@type': 'PostalAddress', addressCountry: 'GB' },
+				address: { '@type': 'PostalAddress', addressCountry: COUNTRY.code },
 				name: job.region
 			}
 		};

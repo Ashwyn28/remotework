@@ -29,7 +29,7 @@
 		wanted,
 		WORK_MODES
 	} from '$lib/board';
-	import { CURRENCY, isMu, PER_PERIOD } from '$lib/region';
+	import { COPY, CURRENCY, isMu, PER_PERIOD } from '$lib/region';
 	import type { Company, Filters, Job, Stage, WorkMode } from '$lib/board';
 	import { preferences, tracked } from '$lib/personal';
 	import { lengthBucket, track } from '$lib/analytics';
@@ -217,8 +217,8 @@
 </script>
 
 <Seo
-	title="Latest UK engineering jobs | orbbits job"
-	description="Browse software engineering and data jobs across the UK, including remote and hybrid roles. Listings are refreshed daily."
+	title={COPY.homeTitle}
+	description={COPY.homeDescription}
 	path="/"
 />
 
@@ -457,7 +457,7 @@
 						class="flex items-center gap-2 rounded-full border border-slate-200 bg-white py-1 pl-1 pr-3 text-sm font-semibold text-slate-800 hover:border-slate-400 hover:no-underline dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
 					>
 						<Avatar {company} size="sm" />
-						{company.name} UK roles
+						{company.name} {COPY.ownRoles}
 						<span class="font-normal text-slate-400" aria-hidden="true">↗</span>
 					</a>
 				</li>

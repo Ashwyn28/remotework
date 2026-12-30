@@ -34,7 +34,7 @@
 		topCompanies,
 		wanted
 	} from '$lib/board';
-	import { isMu } from '$lib/region';
+	import { COPY, isMu } from '$lib/region';
 	import { preferences } from '$lib/personal';
 	import type { CategoryKind, Company, Filters, Job } from '$lib/board';
 	import Avatar from '../../components/avatar.svelte';
@@ -63,7 +63,7 @@
 	// only roles the visitor could do from where they said they can work
 	$: reachable = wanted(inPlaces(jobs, $preferences.places), $preferences.places, filters.modes);
 	$: all = topCompanies(reachable, slug);
-	// companies whose roles are only on their own careers site, e.g. Google in the Magnificent 7
+	// companies whose roles are only on their own careers site
 	$: elsewhere = kind === 'industry' ? linkOnlyCompanies(companies, slug) : [];
 	$: inThisCategory = all.flatMap((g) => g.jobs);
 	$: refinements = categorySummaries(inThisCategory, otherKind);
@@ -106,8 +106,8 @@
 </script>
 
 <Seo
-	title="{category.name} jobs in the UK | orbbits job"
-	description="Browse open {category.name} roles across the UK. Compare locations and work arrangements and apply with employers directly."
+	title="{category.name} jobs {COPY.inCountry} | orbbits job"
+	description={COPY.categoryDescription(category.name)}
 	path="/category/{slug}"
 	noindex={!topCompanies(jobs, slug).length}
 />
@@ -167,7 +167,7 @@
 						target="_blank"
 						rel="noopener noreferrer"
 						class="flex items-center gap-2 whitespace-nowrap rounded-full border border-dashed border-slate-300 bg-white py-1 pl-1 pr-3 text-sm font-semibold text-slate-800 hover:border-slate-400 hover:no-underline dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
-						title="{company.name} lists its UK roles on its own careers site"
+						title="{company.name} lists its {COPY.ownRoles} on its own careers site"
 					>
 						<Avatar {company} size="sm" />
 						{company.name}
@@ -253,7 +253,7 @@
 				.map((c) => c.name)
 				.join(', ')
 				.replace(/, ([^,]*)$/, ' and $1')} do not publish their roles in a form we can show here. Their
-			UK roles are a tap away.
+			{COPY.ownRoles} are a tap away.
 		</p>
 		<ul class="mt-4 grid gap-3 sm:grid-cols-2">
 			{#each elsewhere as company (company.id)}
@@ -271,7 +271,7 @@
 								>{company.blurb}</span
 							>
 						</span>
-						<span class="shrink-0 text-sm font-semibold text-send-green">UK roles ↗</span>
+						<span class="shrink-0 text-sm font-semibold text-send-green">{COPY.ownRoles} ↗</span>
 					</a>
 				</li>
 			{/each}

@@ -82,3 +82,47 @@ export const SALARY_PATTERN = isMu
 export const LOWEST_PAY = isMu ? 10 : 15;
 /** the minimum-salary choices in the questions; 0 means any */
 export const SALARY_FLOORS = isMu ? [0, 40, 60, 80, 100, 150] : [0, 50, 70, 90, 110, 130];
+
+/** Where the site lives. Mauritius has no public address yet, so it uses the local one. */
+export const SITE_ORIGIN = isMu ? 'http://localhost:3001' : 'https://jobs.orbbits.io';
+
+/** the country, in titles and Google's job data */
+export const COUNTRY = isMu
+	? { name: 'Mauritius', code: 'MU' }
+	: { name: 'United Kingdom', code: 'GB' };
+
+/** what a listing's location must name before it is described to Google as a job here */
+export const COUNTRY_LOCATION = isMu
+	? /\bMauritius\b/i
+	: /\b(?:UK|United Kingdom|Great Britain|England|Scotland|Wales|Northern Ireland|London|Manchester|Edinburgh|Glasgow|Bristol|Cambridge|Oxford|Leeds|Cardiff|Belfast|Birmingham|Newcastle|Brighton|Reading|Sheffield|Nottingham|Liverpool)\b/i;
+
+/** Page wording that names the country or the feed's schedule (nothing is scheduled locally). */
+export const COPY = isMu
+	? {
+			homeTitle: 'Latest engineering jobs in Mauritius | orbbits job',
+			homeDescription:
+				'Browse software engineering and data jobs in Mauritius, including remote and hybrid roles.',
+			inCountry: 'in Mauritius',
+			categoryDescription: (name: string) =>
+				`Browse open ${name} roles in Mauritius. Compare locations and work arrangements and apply with employers directly.`,
+			companyDescription: (count: number, name: string) =>
+				`Browse ${count} open roles at ${name}, see job details and apply through the employer.`,
+			salariesTitle: 'Tech salaries in Mauritius by level | orbbits job',
+			salariesDescription:
+				'How advertised monthly pay for tech roles in Mauritius is spread at each level, and which companies pay it.',
+			ownRoles: 'roles'
+	  }
+	: {
+			homeTitle: 'Latest UK engineering jobs | orbbits job',
+			homeDescription:
+				'Browse software engineering and data jobs across the UK, including remote and hybrid roles. Listings are refreshed daily.',
+			inCountry: 'in the UK',
+			categoryDescription: (name: string) =>
+				`Browse open ${name} roles across the UK. Compare locations and work arrangements and apply with employers directly.`,
+			companyDescription: (count: number, name: string) =>
+				`Browse ${count} open UK roles at ${name}, see job details and apply through the employer.`,
+			salariesTitle: 'UK tech salaries by level | orbbits job',
+			salariesDescription:
+				'How advertised pay for UK tech roles is spread at each level, and which companies pay it.',
+			ownRoles: 'UK roles'
+	  };

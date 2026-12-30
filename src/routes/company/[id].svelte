@@ -20,6 +20,7 @@
 
 <script lang="ts">
 	import { getCategory, stageLabel } from '$lib/board';
+	import { COPY } from '$lib/region';
 	import type { Company, CompanyGroup } from '$lib/board';
 	import Avatar from '../../components/avatar.svelte';
 	import CompanyBlock from '../../components/companyBlock.svelte';
@@ -41,8 +42,8 @@
 </script>
 
 <Seo
-	title="{company.name} engineering jobs in the UK | orbbits job"
-	description="Browse {jobs.length} open UK roles at {company.name}, see job details and apply through the employer."
+	title="{company.name} engineering jobs {COPY.inCountry} | orbbits job"
+	description={COPY.companyDescription(jobs.length, company.name)}
 	path="/company/{company.id}"
 />
 

@@ -16,7 +16,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { jobPath } from '$lib/seo';
-	import { CURRENCY, isMu, PER_PERIOD } from '$lib/region';
+	import { COPY, CURRENCY, isMu, PER_PERIOD } from '$lib/region';
 	import {
 		BAND_SIZE,
 		bandOf,
@@ -106,8 +106,8 @@
 </script>
 
 <Seo
-	title="UK tech salaries by level | orbbits job"
-	description="How advertised pay for UK tech roles is spread at each level, and which companies pay it."
+	title={COPY.salariesTitle}
+	description={COPY.salariesDescription}
 	path="/salaries"
 />
 

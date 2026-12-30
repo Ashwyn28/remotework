@@ -1,6 +1,6 @@
 import adapter from '@sveltejs/adapter-static';
 import preprocess from 'svelte-preprocess';
-import { readdirSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const staticAdapter = adapter({ pages: 'build', assets: 'build', fallback: 'index.html' });
 const lambdaDir = '.svelte-kit/lambda';
@@ -23,6 +23,14 @@ const siteAdapter = {
 		builder.rimraf(lambdaDir);
 		builder.writeServer(`${lambdaDir}/server`);
 		builder.copy('scripts/ssr-lambda.mjs', `${lambdaDir}/handler.mjs`);
+		if (mauritius) {
+			// the renderer's default address is the UK site; Mauritius has only the local one
+			const handler = readFileSync(`${lambdaDir}/handler.mjs`, 'utf8');
+			writeFileSync(
+				`${lambdaDir}/handler.mjs`,
+				handler.replace('https://jobs.orbbits.io', 'http://localhost:3001')
+			);
+		}
 		for (const file of readdirSync('build')) {
 			if (file !== 'index.html' && /^[a-z]+\.html$/.test(file)) {
 				builder.copy(`build/${file}`, `${lambdaDir}/shells/${file}`);
