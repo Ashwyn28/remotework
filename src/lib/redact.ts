@@ -15,13 +15,15 @@ const MU_WITH_CODE = new RegExp(
 	`(?:(?:\\+|\\b00)${GAP}230|\\(230\\))(?:${GAP}\\d){7,8}(?!\\d)`,
 	'g'
 );
-const MU_MOBILE = new RegExp(`(?<!\\d)5(?:${GAP}\\d){7}(?!\\d)`, 'g');
+// the character before is captured and put back: Safari before 16.4 cannot run a lookbehind
+const MU_MOBILE = new RegExp(`(^|\\D)(5(?:${GAP}\\d){7})(?!\\d)`, 'g');
 // 3-4 and 4-4, or 3-2-2
 const MU_OTHER = new RegExp(
-	`(?<![\\d.,])(?:\\d{3,4}${GAP}\\d{4}|\\d{3}${GAP}\\d{2}${GAP}\\d{2})(?![.,]?\\d)`,
+	`(^|[^\\d.,])(\\d{3,4}${GAP}\\d{4}|\\d{3}${GAP}\\d{2}${GAP}\\d{2})(?![.,]?\\d)`,
 	'g'
 );
-const keepDates = (run: string): string => (isDates(run) ? run : '[phone]');
+const keepDates = (_: string, before: string, run: string): string =>
+	before + (isDates(run) ? run : '[phone]');
 
 export function redact(text: string, region: 'uk' | 'mu'): string {
 	let out = text.replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[email]');

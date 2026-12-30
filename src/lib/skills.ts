@@ -3,15 +3,16 @@
  * tested on its own. The UK parser has its own list and is not changed by this.
  *
  * Names such as ".NET" and "C#" start or end in punctuation, where \b does not work, so each
- * pattern says what may stand either side of it.
+ * pattern says what may stand either side of it. The character before is captured, not looked
+ * back at: Safari before 16.4 cannot load a page whose code holds a lookbehind.
  */
-const START = '(?<![\\w@.#+-])';
+const START = '(^|[^\\w@.#+-])';
 const END = '(?![\\w#+])';
 
 /** [keyword, what matches it] for names that are not simply the word itself */
 const SPECIAL: [string, string][] = [
 	// also ASP.NET and VB.NET, but not an address ending in ".net"
-	['.net', `(?:(?:${START}|(?<=\\b(?:asp|vb)))\\.net(?![\\w-])|${START}dot ?net${END})`],
+	['.net', `(?:(?:${START}|\\b(?:asp|vb))\\.net(?![\\w-])|${START}dot ?net${END})`],
 	['c#', `${START}(?:c#(?![\\w#+])|c[ -]?sharp${END})`],
 	['c++', `${START}c\\+\\+${END}`],
 	['node', `${START}node(?:\\.?js)?${END}`],
@@ -77,7 +78,13 @@ export function findSkills(text: string): { word: string; index: number }[] {
 	const found: { word: string; index: number; end: number }[] = [];
 	for (const [word, source] of SOURCES) {
 		const match = new RegExp(source, 'i').exec(text);
-		if (match) found.push({ word, index: match.index, end: match.index + match[0].length });
+		if (!match) continue;
+		const before = match.slice(1).find((group) => group !== undefined) ?? '';
+		found.push({
+			word,
+			index: match.index + before.length,
+			end: match.index + match[0].length
+		});
 	}
 	found.sort((a, b) => a.index - b.index || b.end - a.end);
 	let reached = 0;

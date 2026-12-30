@@ -239,7 +239,7 @@ const SALARY_LABEL = isMu ? 'Monthly salary expectation' : 'Salary expectation';
 /** A stated salary in thousands: "£95k", "Rs 80,000", "80k", "80". */
 function salaryFigure(reply: string): string | null {
 	const m = isMu
-		? /(?<![£$€\d,.])(\d{2,3})(?:[,\s]?000(?!\d)|\s?k\b)/i.exec(reply) ??
+		? /(?:^|[^£$€\d,.])(\d{2,3})(?:[,\s]?000(?!\d)|\s?k\b)/i.exec(reply) ??
 		  /^(?:rs\.?|mur)?\s?(\d{2,3})$/i.exec(reply.trim())
 		: /£?\s?(\d{2,3})(?:[,.]?000|\s?k)\b/i.exec(reply) ?? /^£?\s?(\d{2,3})$/.exec(reply.trim());
 	return m ? `${CURRENCY}${m[1]}k` : null;

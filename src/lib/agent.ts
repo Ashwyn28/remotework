@@ -243,7 +243,7 @@ export function understand(text: string, companies: Company[]): { changes: Chang
 	// pay: "over £120k", "at least 100k", "100k+"; in Mauritius "Rs 80k", "80,000 rupees"
 	const pay = (
 		isMu
-			? /(?<![£$€\d,.])(?<![£$€]\s)(\d{2,3})(?:\s?k\b\+?|,?000(?![\d,]))/i
+			? /(?:^|[^£$€\d,.\s]|(?:^|[^£$€])\s)(\d{2,3})(?:\s?k\b\+?|,?000(?![\d,]))/i
 			: /(?:£|\$|€)?\s?(\d{2,3})\s?k\b\+?/i
 	).exec(t);
 	if (pay) {
