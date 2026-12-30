@@ -52,6 +52,7 @@ const DISPLAY: Record<string, string> = {
 	php: 'PHP',
 	sql: 'SQL',
 	sap: 'SAP',
+	oracle: 'Oracle',
 	qa: 'QA'
 };
 
@@ -63,6 +64,13 @@ export const skillPattern = (keyword: string): RegExp =>
 		SOURCES.get(keyword) ?? `${START}${keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${END}`,
 		'i'
 	);
+
+/**
+ * A company named like a skill (Oracle, SAP) is only meant when the message says "at" it;
+ * otherwise "SQL or Oracle" would narrow to that employer.
+ */
+export const meansSkill = (name: string, textBefore: string): boolean =>
+	SOURCES.has(name.toLowerCase()) && !/\bat\s+$/i.test(textBefore);
 
 /** The skills a message names, in order; the longer name wins where two overlap. */
 export function findSkills(text: string): { word: string; index: number }[] {

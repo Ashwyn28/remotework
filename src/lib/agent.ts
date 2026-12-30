@@ -25,7 +25,7 @@ import {
 	WORK_MODES
 } from './board';
 import { CURRENCY, fold, isMu, PER_PERIOD, PLACE_RULES } from './region';
-import { findSkills, skillName, skillPattern } from './skills';
+import { findSkills, meansSkill, skillName, skillPattern } from './skills';
 import type { Company, Job, Place, Preferences, Seniority, Stage, WorkMode } from './board';
 
 export interface Brief extends Preferences {
@@ -278,7 +278,7 @@ export function understand(text: string, companies: Company[]): { changes: Chang
 		const name = c.name;
 		const re = new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, COMMON_NAMES.has(name.toLowerCase()) ? '' : 'i');
 		const m = re.exec(t);
-		if (!m) continue;
+		if (!m || (isMu && meansSkill(name, t.slice(0, m.index)))) continue;
 		const not = negated(t, m.index);
 		changes.push({ field: not ? 'excluded' : 'companies', op: 'add', value: c.id, label: not ? `Not ${name}` : `At ${name}` });
 	}
@@ -363,6 +363,9 @@ export function briefChips(b: Brief, companies: Company[]): Change[] {
 
 const wordRe = (w: string) => (isMu ? skillPattern(w) : new RegExp(`\\b${w}\\b`, 'i'));
 
+const inTitle = (job: Job, brief: Brief) =>
+	Number(brief.keywords.some((k) => wordRe(k).test(job.title)));
+
 /** Run the brief over the board, recording each tool call. */
 export function runBrief(brief: Brief, jobs: Job[]): { hits: Hit[]; steps: Step[] } {
 	const steps: Step[] = [];
@@ -422,6 +425,8 @@ export function runBrief(brief: Brief, jobs: Job[]): { hits: Hit[]; steps: Step[
 					(a, b) =>
 						Number(a.job.worldwide) - Number(b.job.worldwide) ||
 						b.score - a.score ||
+						// Mauritius: a role that names the skill in its title comes before one that mentions it
+						(isMu ? inTitle(b.job, brief) - inTitle(a.job, brief) : 0) ||
 						a.job.company.rank - b.job.company.rank ||
 						(a.job.postedDays ?? 999) - (b.job.postedDays ?? 999)
 				),

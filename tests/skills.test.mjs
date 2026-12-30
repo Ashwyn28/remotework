@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findSkills, skillPattern } from '../src/lib/skills.ts';
+import { findSkills, meansSkill, skillPattern } from '../src/lib/skills.ts';
 
 const words = (text) => findSkills(text).map((f) => f.word);
 const DOTNET_TITLES = [
@@ -43,4 +43,10 @@ test('names with punctuation keep their edges', () => {
 test('the longer name wins', () => {
 	assert.deepEqual(words('cyber security roles'), ['cybersecurity']);
 	assert.deepEqual(words('Cybersecurity'), ['cybersecurity']);
+});
+
+test('an employer named like a skill needs "at"', () => {
+	assert.equal(meansSkill('Oracle', 'SQL or '), true);
+	assert.equal(meansSkill('Oracle', 'developer at '), false);
+	assert.equal(meansSkill('Accenture', ''), false);
 });
