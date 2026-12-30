@@ -1,3 +1,21 @@
+<script context="module" lang="ts">
+	import { loadBoard, topJobs } from '$lib/board';
+	import { isMu } from '$lib/region';
+	import type { Load } from '@sveltejs/kit';
+
+	export const load: Load = async ({ fetch }) => {
+		if (!isMu) return {};
+		const { jobs, companies } = await loadBoard(fetch);
+		const hiring = [...new Set(topJobs(jobs).map((job) => job.industry))];
+		// companies that list roles only on their own sites still make an industry worth picking
+		const linked = companies.filter((c) => c.careersUrl).map((c) => c.industry);
+		return {
+			props: { hiring },
+			stuff: { industries: [...new Set([...hiring, ...linked])] }
+		};
+	};
+</script>
+
 <script lang="ts">
 	import { page } from '$app/stores';
 	import Header from '$lib/header/Header.svelte';
@@ -14,6 +32,9 @@
 
 	// everyone lands on the roles; the questions at /match are an optional way to personalise.
 	// The agent fills the screen below the header.
+	/** Mauritius: industries with a role now; null shows every industry */
+	export let hiring: string[] | null = null;
+
 	$: path = $page.url.pathname;
 	$: bare = path === '/agent' || path.startsWith('/agent/');
 
@@ -38,7 +59,7 @@
 	class="flex flex-col bg-canvas dark:bg-canvas-dark {bare ? 'agent-layout' : 'min-h-screen'}"
 	style="--accent-rgb: {accent}; --accent: rgb({accent});"
 >
-	<Header>
+	<Header {hiring}>
 		<main
 			class={bare
 				? 'flex min-h-0 flex-1 flex-col'

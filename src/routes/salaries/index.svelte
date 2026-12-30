@@ -1,14 +1,14 @@
 <script context="module" lang="ts">
 	import type { Load } from '@sveltejs/kit';
 	import { loadBoard } from '$lib/board';
-	import { paidJobs } from '$lib/salaries';
+	import { salaryRows } from '$lib/salaries';
 
 	// Filters live in the query string but are read in the component, not here, so changing
 	// them navigates without fetching the board again.
 	export const load: Load = async ({ fetch }) => {
 		const { jobs, generatedAt, offline } = await loadBoard(fetch);
 		if (offline) return { status: 503, error: 'Salary data is temporarily unavailable' };
-		return { props: { paid: paidJobs(jobs), generatedAt } };
+		return { props: { ...salaryRows(jobs), generatedAt } };
 	};
 </script>
 
@@ -39,10 +39,13 @@
 	import Seo from '../../components/seo.svelte';
 
 	export let paid: PaidJob[];
+	export let estimated = false;
 	export let generatedAt: string | null;
 
 	const companyBatch = 10;
-	const bandIntro = `Roles per ${CURRENCY}${BAND_SIZE}k band of advertised ${isMu ? 'monthly ' : ''}pay · `;
+	$: bandIntro = `Roles per ${CURRENCY}${BAND_SIZE}k band of ${estimated ? 'estimated' : 'advertised'} ${
+		isMu ? 'monthly ' : ''
+	}pay · `;
 	const dateFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
 
 	$: filters = readFilters($page.url.searchParams, paid);
@@ -116,7 +119,12 @@
 		Salaries
 	</h1>
 	<p class="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400 sm:text-base">
-		What employers on orbbits job advertise, from {roles(paid.length)} with posted pay.
+		{#if estimated}
+			Estimated monthly pay for {roles(paid.length)} in Mauritius. Employers have not posted pay for
+			them.
+		{:else}
+			What employers on orbbits job advertise, from {roles(paid.length)} with posted pay.
+		{/if}
 		{#if generatedAt && Number.isFinite(timestamp)}
 			Updated <time datetime={generatedAt}>{dateFormat.format(timestamp)}</time>.
 		{/if}
@@ -229,10 +237,17 @@
 	<div
 		class="flex flex-wrap items-center justify-between gap-2 border-t border-ph-border bg-ph-secondary px-4 py-2 text-xs text-ph-muted dark:border-ph-border-dark dark:bg-ph-secondary-dark dark:text-ph-muted-dark"
 	>
-		<span
-			>Click a bar to see the companies paying that much. Levels come from job titles, so they’re
-			approximate.</span
-		>
+		{#if estimated}
+			<span
+				>Click a bar to see the companies with estimates in that range. Levels come from job titles,
+				so they’re approximate.</span
+			>
+		{:else}
+			<span
+				>Click a bar to see the companies paying that much. Levels come from job titles, so they’re
+				approximate.</span
+			>
+		{/if}
 		{#if stats && !stats.confident}
 			<span class="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-semibold text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
 				>Small sample</span
@@ -246,7 +261,11 @@
 	<div class="mb-2 flex flex-wrap items-end justify-between gap-2">
 		<div>
 			<h2 id="salary-companies-heading" class="text-lg font-semibold text-ph-text dark:text-ph-text-dark">
-				{band ? `Who pays ${band.label}` : 'Who pays what'}
+				{estimated
+					? `Estimated pay by company${band ? `: ${band.label}` : ''}`
+					: band
+					? `Who pays ${band.label}`
+					: 'Who pays what'}
 			</h2>
 			<p class="text-xs text-ph-muted dark:text-ph-muted-dark">
 				{payers.length}
@@ -276,7 +295,9 @@
 						<th class="px-3 py-2 font-semibold">Company</th>
 						<th class="px-3 py-2 font-semibold">Role</th>
 						{#if !filters.level}<th class="hidden px-3 py-2 font-semibold sm:table-cell">Level</th>{/if}
-						<th class="px-3 py-2 text-right font-semibold">Salary{PER_PERIOD}</th>
+						<th class="px-3 py-2 text-right font-semibold"
+							>{estimated ? 'Estimate' : 'Salary'}{PER_PERIOD}</th
+						>
 					</tr>
 				</thead>
 				{#each payers.slice(0, shown) as group (group.company.id)}
@@ -326,13 +347,25 @@
 		{/if}
 	{:else}
 		<p class="rounded-md border border-ph-border bg-ph-surface px-4 py-6 text-center text-sm text-ph-muted dark:border-ph-border-dark dark:bg-ph-surface-dark dark:text-ph-muted-dark">
-			No companies advertise pay for these filters right now.
+			{#if estimated}
+				No estimates for these filters.
+			{:else}
+				No companies advertise pay for these filters right now.
+			{/if}
 		</p>
 	{/if}
 </section>
 
-<p class="mt-6 text-xs text-slate-500 dark:text-slate-400">
-	Each role sits at the middle of its advertised range. The median counts each employer equally, so
-	one company posting many roles cannot set it. Estimated pay, internships, contracts and part-time
-	roles are left out.
-</p>
+{#if estimated}
+	<p class="mt-6 text-xs text-slate-500 dark:text-slate-400">
+		These are estimates from published salary guides for each level, not pay posted by employers.
+		Each role sits at the middle of its estimated range. The median counts each employer equally.
+		Internships, contracts and part-time roles are left out.
+	</p>
+{:else}
+	<p class="mt-6 text-xs text-slate-500 dark:text-slate-400">
+		Each role sits at the middle of its advertised range. The median counts each employer equally, so
+		one company posting many roles cannot set it. Estimated pay, internships, contracts and part-time
+		roles are left out.
+	</p>
+{/if}

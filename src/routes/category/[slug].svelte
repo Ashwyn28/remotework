@@ -31,8 +31,7 @@
 		linkOnlyCompanies,
 		NO_FILTERS,
 		presentStages,
-		topCompanies,
-		wanted
+		topCompanies
 	} from '$lib/board';
 	import { COPY, isMu } from '$lib/region';
 	import { preferences } from '$lib/personal';
@@ -61,42 +60,36 @@
 	$: category = getCategory(slug, kind);
 	$: otherKind = (kind === 'industry' ? 'work' : 'industry') as CategoryKind;
 	// only roles the visitor could do from where they said they can work
-	$: reachable = wanted(inPlaces(jobs, $preferences.places), $preferences.places, filters.modes);
+	$: reachable = inPlaces(
+		jobs.filter((j) => !j.worldwide),
+		$preferences.places
+	);
+	// Mauritius: remote roles are always listed here, after those in Mauritius
+	$: remote = jobs.filter((j) => j.worldwide);
 	$: all = topCompanies(reachable, slug);
 	// companies whose roles are only on their own careers site
 	$: elsewhere = kind === 'industry' ? linkOnlyCompanies(companies, slug) : [];
-	$: inThisCategory = all.flatMap((g) => g.jobs);
+	$: allAbroad = topCompanies(remote, slug);
+	$: inThisCategory = [...all, ...allAbroad].flatMap((g) => g.jobs);
+	// one chip per company, counting its roles both in Mauritius and remote
+	$: hiring = [...all, ...allAbroad].reduce(
+		(list, g) => {
+			const found = list.find((h) => h.company.id === g.company.id);
+			if (found) found.roles += g.jobs.length;
+			else list.push({ company: g.company, roles: g.jobs.length });
+			return list;
+		},
+		[] as { company: Company; roles: number }[]
+	);
 	$: refinements = categorySummaries(inThisCategory, otherKind);
-	$: narrowed = applyFilters(reachable, filters);
 	$: slugs = refine ? [slug, refine] : [slug];
-	$: groups = topCompanies(
-		narrowed.filter((j) => !j.worldwide),
-		...slugs
-	);
-	// Mauritius: roles open worldwide follow, under their own heading
-	$: abroad = topCompanies(
-		narrowed.filter((j) => j.worldwide),
-		...slugs
-	);
+	$: groups = topCompanies(applyFilters(reachable, filters), ...slugs);
+	$: abroad = topCompanies(applyFilters(remote, filters), ...slugs);
 	$: roleCount = groups.reduce((n, g) => n + g.jobs.length, 0);
 	$: abroadCount = abroad.reduce((n, g) => n + g.jobs.length, 0);
-	// counted whether or not they are shown, so the line under the title says where they are
-	$: hiddenCount = abroad.length
-		? 0
-		: topCompanies(
-				jobs.filter((j) => j.worldwide),
-				slug
-		  ).reduce((n, g) => n + g.jobs.length, 0);
-
 	$: where = !isMu
 		? ' where you can work'
-		: ` in Mauritius${
-				abroadCount
-					? ` · ${abroadCount} remote worldwide`
-					: hiddenCount
-					? ` · ${hiddenCount} remote worldwide under the Remote filter`
-					: ''
-		  }`;
+		: ` in Mauritius${abroadCount ? ` · ${abroadCount} remote, open to Mauritius` : ''}`;
 
 	const chipBase =
 		'shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-semibold transition sm:px-3 sm:py-1';
@@ -137,7 +130,7 @@
 	</p>
 </section>
 
-{#if kind === 'industry' && (all.length || elsewhere.length)}
+{#if kind === 'industry' && (hiring.length || elsewhere.length)}
 	<section class="mb-6 sm:mb-8" aria-labelledby="companies-heading">
 		<h2
 			id="companies-heading"
@@ -148,7 +141,7 @@
 		<ul
 			class="no-scrollbar fade-right -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
 		>
-			{#each all as group (group.company.id)}
+			{#each hiring as group (group.company.id)}
 				<li class="shrink-0">
 					<a
 						href="/company/{group.company.id}"
@@ -156,7 +149,7 @@
 					>
 						<Avatar company={group.company} size="sm" />
 						{group.company.name}
-						<span class="font-normal text-slate-400">{group.jobs.length}</span>
+						<span class="font-normal text-slate-400">{group.roles}</span>
 					</a>
 				</li>
 			{/each}
@@ -223,11 +216,11 @@
 {#if abroad.length}
 	<section class="mt-10" aria-labelledby="worldwide-heading">
 		<h2 id="worldwide-heading" class="mb-3 text-lg font-bold text-slate-900 dark:text-white">
-			Remote, worldwide
+			Remote, open to Mauritius
 		</h2>
 		<div class="grid gap-4">
-			{#each abroad as group (group.company.id)}
-				<CompanyBlock {group} />
+			{#each abroad as group, i (group.company.id)}
+				<CompanyBlock {group} position={groups.length + i + 1} />
 			{/each}
 		</div>
 	</section>

@@ -57,7 +57,11 @@
 		you: 'border-[#48bb78]'
 	};
 	type SectionKey = keyof typeof SECTION_COLOURS;
-	const industries = CATEGORIES.filter((c) => c.kind === 'industry');
+	/** industries to list, or null for all of them */
+	export let hiring: string[] | null = null;
+	$: industries = CATEGORIES.filter(
+		(c) => c.kind === 'industry' && (!hiring || hiring.includes(c.slug))
+	);
 	const linkClass = (active: boolean) =>
 		'shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold transition hover:no-underline sm:py-1 ' +
 		(active

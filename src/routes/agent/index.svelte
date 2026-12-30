@@ -162,7 +162,7 @@
 	// Mauritius: say how many of the roles are in Mauritius
 	$: abroad = jobs.filter((j) => j.worldwide).length;
 	$: heroCount = isMu
-		? `${(jobs.length - abroad).toLocaleString()} roles in Mauritius, ${abroad.toLocaleString()} remote worldwide.`
+		? `${(jobs.length - abroad).toLocaleString()} roles in Mauritius, ${abroad.toLocaleString()} remote and open to Mauritius.`
 		: `${jobs.length.toLocaleString()} roles, updated daily.`;
 	$: chips = briefChips(brief, companies);
 	$: saved = jobs.filter((j) => $tracked[j.id]);
@@ -799,7 +799,11 @@
 		return { ids, unknown };
 	}
 
+	/** Mauritius: the model is told which roles are remote from abroad */
+	const openTo = (job: Job) => (isMu ? { open_to: job.worldwide ? 'remote' : 'local' } : {});
+
 	const jobSummary = (h: Hit) => ({
+		...openTo(h.job),
 		id: h.job.id,
 		title: h.job.title,
 		company: h.job.company.name,
@@ -928,6 +932,7 @@
 						text: firstTime ? cvForModel(p) : '(sent earlier in this conversation)'
 					},
 					candidates: candidates.map((c) => ({
+						...openTo(c.job),
 						id: c.job.id,
 						title: c.job.title,
 						company: c.job.company.name,

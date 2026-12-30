@@ -30,6 +30,9 @@
 	export let similar: { company: Company; roles: number }[];
 
 	$: ({ company, jobs } = group);
+	// Mauritius: roles in Mauritius first, then remote ones under their own heading
+	$: local = jobs.filter((job) => !job.worldwide);
+	$: remote = jobs.filter((job) => job.worldwide);
 	$: industry = getCategory(company.industry, 'industry');
 	$: facts = [
 		['Stage', stageLabel(company.stage)],
@@ -110,7 +113,19 @@
 			<h2 class="mb-3 text-xl font-bold text-slate-900 dark:text-white">
 				{jobs.length} open {jobs.length === 1 ? 'role' : 'roles'}
 			</h2>
-			<CompanyBlock {group} rolesOnly />
+			{#if !remote.length}
+				<CompanyBlock {group} rolesOnly />
+			{:else}
+				{#if local.length}
+					<div class="mb-6">
+						<CompanyBlock group={{ company, jobs: local }} rolesOnly />
+					</div>
+				{/if}
+				<h3 class="mb-3 text-lg font-bold text-slate-900 dark:text-white">
+					Remote, open to Mauritius
+				</h3>
+				<CompanyBlock group={{ company, jobs: remote }} rolesOnly />
+			{/if}
 		</section>
 	</div>
 

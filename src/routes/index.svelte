@@ -122,14 +122,18 @@
 		sort === 'match' && fresh.length
 			? [...fresh, ...matching.filter(({ job }) => !job.addedInLatestBatch)]
 			: matching;
-	// Mauritius: once remote work is asked for, roles open worldwide follow those in Mauritius
+	// Mauritius: once remote work is asked for, remote roles follow those in Mauritius
 	$: abroad = ordered.filter(({ job }) => job.worldwide);
 	$: atHome = ordered.length - abroad.length;
 	$: feed = abroad.length ? [...ordered.filter(({ job }) => !job.worldwide), ...abroad] : ordered;
 	// chosen industries' companies that list roles only on their own sites (Google, Meta…)
-	$: elsewhere = myIndustries
-		.filter((c) => !tab || tab === c.slug)
-		.flatMap((c) => linkOnlyCompanies(companies, c.slug));
+	// In Mauritius few employers publish roles, so visitors who have not chosen see them all
+	$: elsewhere =
+		isMu && !personalised && !tab
+			? companies.filter((c) => c.careersUrl).sort((a, b) => a.rank - b.rank)
+			: myIndustries
+					.filter((c) => !tab || tab === c.slug)
+					.flatMap((c) => linkOnlyCompanies(companies, c.slug));
 
 	// the filters panel edits these; filters follows them
 	let modes: string[] = [];
@@ -203,7 +207,7 @@
 	$: rolesWhere = !isMu
 		? ' roles · '
 		: abroad.length
-		? ` roles (${atHome.toLocaleString()} in Mauritius, ${abroad.length.toLocaleString()} remote worldwide) · `
+		? ` roles (${atHome.toLocaleString()} in Mauritius, ${abroad.length.toLocaleString()} remote, open to Mauritius) · `
 		: ' roles in Mauritius · ';
 	$: newThisWeek = feed.filter(({ job }) => job.postedDays !== null && job.postedDays <= 7).length;
 	$: answers = [
@@ -415,7 +419,7 @@
 						<h2 class="mb-3 text-lg font-semibold text-slate-900 dark:text-slate-100">In Mauritius</h2>
 					{:else if i === atHome}
 						<h2 class="mb-3 text-lg font-semibold text-slate-900 dark:text-slate-100" class:mt-5={i > 0}>
-							Remote, worldwide
+							Remote, open to Mauritius
 						</h2>
 					{/if}
 				{:else if fresh.length && i === 0}

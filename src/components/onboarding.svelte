@@ -5,6 +5,7 @@
 	import type { Place, Preferences, Seniority, Stage } from '$lib/board';
 	import { preferences } from '$lib/personal';
 	import { account } from '$lib/account';
+	import { page } from '$app/stores';
 	import { CURRENCY, isMu, SALARY_FLOORS } from '$lib/region';
 	import ChipGroup from './chipGroup.svelte';
 
@@ -154,7 +155,7 @@
 			<ChipGroup options={SENIORITIES} bind:selected={seniorities} label="Level" />
 		{:else if current.key === 'industries'}
 			<div class="grid gap-3 sm:grid-cols-2" role="group" aria-label="Industries">
-				{#each CATEGORIES.filter((c) => c.kind === 'industry') as industry (industry.slug)}
+				{#each CATEGORIES.filter((c) => c.kind === 'industry' && (!$page.stuff.industries || $page.stuff.industries.includes(c.slug))) as industry (industry.slug)}
 					{@const on = industries.includes(industry.slug)}
 					<button
 						type="button"

@@ -108,7 +108,7 @@ export const COPY = isMu
 				`Browse ${count} open roles at ${name}, see job details and apply through the employer.`,
 			salariesTitle: 'Tech salaries in Mauritius by level | orbbits job',
 			salariesDescription:
-				'How advertised monthly pay for tech roles in Mauritius is spread at each level, and which companies pay it.',
+				'Monthly pay for tech roles in Mauritius at each level, from posted pay or, where employers post too little, labelled estimates.',
 			ownRoles: 'roles',
 			ownRolesLink: 'Roles',
 			estimateTitle: 'Estimated from published salary guides. The employer has not posted pay.'
