@@ -40,7 +40,7 @@
 		['Founded', company.founded ? String(company.founded) : ''],
 		['Team', company.size],
 		// the Mauritius feed holds the local office, which is often not the headquarters
-		[isMu ? 'Based in' : 'HQ', company.location]
+		[isMu && !/remote/i.test(company.location) ? 'Office in Mauritius' : 'HQ', company.location]
 	].filter(([, value]) => value);
 	$: website = /^https?:\/\//.test(company.website) ? company.website : '';
 </script>
