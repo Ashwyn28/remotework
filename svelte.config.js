@@ -5,6 +5,17 @@ import { readdirSync, writeFileSync } from 'node:fs';
 const staticAdapter = adapter({ pages: 'build', assets: 'build', fallback: 'index.html' });
 const lambdaDir = '.svelte-kit/lambda';
 
+// VITE_REGION=mu is the Mauritius edition; anything else is the UK site.
+const mauritius = process.env.VITE_REGION === 'mu';
+// where `python -m jobapi.devserver` listens
+const localApi = process.env.LOCAL_API || `http://127.0.0.1:${mauritius ? 8795 : 8787}`;
+// The UK agent by default, so UK development needs no Anthropic credentials. Mauritius
+// development only ever talks to the local backend, never to the live agent.
+const liveAgent = 'https://jobs.orbbits.io';
+const agentApi = process.env.AGENT_API || (mauritius ? localApi : '');
+if (mauritius && /orbbits\.io/i.test(agentApi))
+	throw new Error('The Mauritius edition must not use the live agent. Unset AGENT_API.');
+
 const siteAdapter = {
 	name: 'orbbits-site',
 	async adapt(builder) {
@@ -34,6 +45,8 @@ const config = {
 	kit: {
 		// CloudFront serves assets from S3 and routes pages to the SvelteKit renderer.
 		adapter: siteAdapter,
+		// robots.txt and the web manifest name the site they belong to
+		files: { assets: mauritius ? 'static-mu' : 'static' },
 		prerender: { default: false },
 
 		vite: {
@@ -45,18 +58,18 @@ const config = {
 					// dev server instead (which calls Claude with this machine's ANTHROPIC_API_KEY).
 					// Listed before '/api' so it wins.
 					'/api/agent': {
-						target: process.env.AGENT_API || 'https://jobs.orbbits.io',
+						target: agentApi || liveAgent,
 						changeOrigin: true,
 						configure: (proxy) => {
-							if (!process.env.AGENT_API)
-								proxy.on('proxyReq', (req) => req.setHeader('origin', 'https://jobs.orbbits.io'));
+							if (!agentApi)
+								proxy.on('proxyReq', (req) => req.setHeader('origin', liveAgent));
 						}
 					},
 					// the same paths CloudFront routes in production, served by
 					// `python -m jobapi.devserver` in the backend repo
-					'/api': { target: 'http://127.0.0.1:8787', changeOrigin: false },
-					'/data': { target: process.env.BOARD_ORIGIN || 'http://127.0.0.1:8787', changeOrigin: false },
-					'/static': { target: 'http://127.0.0.1:8787', changeOrigin: false }
+					'/api': { target: localApi, changeOrigin: false },
+					'/data': { target: process.env.BOARD_ORIGIN || localApi, changeOrigin: false },
+					'/static': { target: localApi, changeOrigin: false }
 				}
 			}
 		}
