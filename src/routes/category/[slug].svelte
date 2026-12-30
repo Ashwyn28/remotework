@@ -123,10 +123,14 @@
 		<p class="mt-2 text-slate-500 dark:text-slate-400 sm:text-lg">{category.blurb}</p>
 	{/if}
 	<p class="mt-1 text-sm text-slate-400">
-		{roleCount}
-		{roleCount === 1 ? 'role' : 'roles'} at {groups.length} top {groups.length === 1
-			? 'company'
-			: 'companies'}{where}
+		{#if isMu && !roleCount && abroadCount}
+			{abroadCount} remote {abroadCount === 1 ? 'role' : 'roles'}, open to Mauritius
+		{:else}
+			{roleCount}
+			{roleCount === 1 ? 'role' : 'roles'} at {groups.length} top {groups.length === 1
+				? 'company'
+				: 'companies'}{where}
+		{/if}
 	</p>
 </section>
 

@@ -20,7 +20,7 @@
 
 <script lang="ts">
 	import { getCategory, stageLabel } from '$lib/board';
-	import { COPY } from '$lib/region';
+	import { COPY, isMu } from '$lib/region';
 	import type { Company, CompanyGroup } from '$lib/board';
 	import Avatar from '../../components/avatar.svelte';
 	import CompanyBlock from '../../components/companyBlock.svelte';
@@ -39,7 +39,8 @@
 		['Funding', company.funding],
 		['Founded', company.founded ? String(company.founded) : ''],
 		['Team', company.size],
-		['HQ', company.location]
+		// the Mauritius feed holds the local office, which is often not the headquarters
+		[isMu ? 'Based in' : 'HQ', company.location]
 	].filter(([, value]) => value);
 	$: website = /^https?:\/\//.test(company.website) ? company.website : '';
 </script>
